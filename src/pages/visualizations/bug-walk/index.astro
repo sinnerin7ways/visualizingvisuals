@@ -1,0 +1,26 @@
+---
+import SketchLayout from '../../../layouts/SketchLayout.astro';
+---
+
+<SketchLayout
+  title="Visuals: Bug Walk"
+  heading="Bug Walk"
+  message="Hold up, let him cook."
+  pixelated={true}
+>
+  <Fragment slot="controls">
+    <button class="btn" id="savePNG" type="button">Save PNG</button>
+    <button class="btn" id="actionButt" type="button">Start</button>
+
+    <label for="quantitySlider" class="control-label">Bug Quantity:</label>
+    <input type="range" id="quantitySlider" min="1" max="6" value="1" />
+
+    <label for="distanceSlider" class="control-label">Distance:</label>
+    <input type="range" id="distanceSlider" min="1" max="6" value="1" />
+  </Fragment>
+</SketchLayout>
+
+<script>
+  import { mountBugWalk } from '../../../sketches/bugWalk';
+  mountBugWalk('canvas-container');
+</script>

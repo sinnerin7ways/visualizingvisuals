@@ -1,0 +1,29 @@
+---
+import type { VideoItem } from '../data/videos';
+
+interface Props {
+  items: VideoItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="video-grid">
+  {
+    items.map((video) => (
+      <div class="video-item">
+        <div class="video-wrapper">
+          <iframe
+            src={`https://www.youtube.com/embed/${video.youtubeId}`}
+            title={video.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            loading="lazy"
+            allowfullscreen
+          />
+        </div>
+        <span>{video.title}</span>
+      </div>
+    ))
+  }
+</div>

@@ -1,0 +1,19 @@
+---
+import SketchLayout from '../../../layouts/SketchLayout.astro';
+---
+
+<SketchLayout
+  title="Visuals: Draw Powerball"
+  heading="Draw Powerball"
+  message="Elite ball knowledge."
+  pixelated={false}
+>
+  <Fragment slot="controls">
+    <button id="paintFrame" class="btn" type="button">Draw</button>
+  </Fragment>
+</SketchLayout>
+
+<script>
+  import { mountDrawPowerball } from '../../../sketches/drawPowerball';
+  mountDrawPowerball('canvas-container');
+</script>

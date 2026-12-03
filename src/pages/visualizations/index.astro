@@ -1,0 +1,14 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ProjectIconGrid from "../../components/ProjectIconGrid.astro";
+import { visualizations } from "../../data/projects";
+---
+
+<BaseLayout title="Visuals: Visualizations">
+    <h1 class="page-title">Visualizations</h1>
+    <section class="page-intro">
+        <p>An assortment of ideas implemented in code.</p>
+    </section>
+
+    <ProjectIconGrid items={visualizations} />
+</BaseLayout>

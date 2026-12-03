@@ -1,0 +1,176 @@
+---
+interface NavItem {
+    label: string;
+    href: string;
+}
+
+const navItems: NavItem[] = [
+    { label: "Home", href: "/" },
+    { label: "Visualizations", href: "/visualizations/" },
+    { label: "Videos", href: "/videos/" },
+    { label: "Contact", href: "/contact/" },
+];
+
+const currentPath = Astro.url.pathname;
+---
+
+<header class="site-header">
+    <a href="/" class="site-header__title">
+        Visualizing Visuals
+    </a>
+
+    <nav class="site-header__menu" aria-label="Main navigation">
+        <button
+            type="button"
+            class="menu-btn"
+            id="menu-toggle"
+            aria-expanded="false"
+            aria-controls="site-dropdown"
+            aria-label="Toggle navigation menu"
+        >
+            <img
+                src="/assets/favicon/vv-ico-white.png"
+                alt=""
+                width="44"
+                height="44"
+            />
+        </button>
+
+        <div class="dropdown" id="site-dropdown" role="menu">
+            {navItems.map((item) => {
+                const isActive =
+                    item.href === "/"
+                        ? currentPath === "/"
+                        : currentPath.startsWith(item.href);
+
+                return (
+                    <a
+                        href={item.href}
+                        role="menuitem"
+                        aria-current={isActive ? "page" : undefined}
+                    >
+                        {item.label}
+                    </a>
+                );
+            })}
+        </div>
+    </nav>
+</header>
+
+<style>
+    .menu-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--tap-target);
+        height: var(--tap-target);
+        padding: 0;
+        background: transparent;
+        border: none;
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: transform var(--ease-fast);
+    }
+
+    .menu-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+    }
+
+    @media (hover: hover) {
+        .menu-btn:hover {
+            transform: scale(1.08);
+        }
+    }
+
+    .dropdown {
+        position: absolute;
+        top: calc(100% + var(--space-2));
+        right: 0;
+        z-index: 100;
+        min-width: 175px;
+        padding: var(--space-2) 0;
+        background-color: var(--surface-2);
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-md);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-6px);
+        transition:
+            opacity var(--ease-fast),
+            transform var(--ease-fast),
+            visibility var(--ease-fast);
+    }
+
+    .dropdown.is-open {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+
+    .dropdown a {
+        display: flex;
+        align-items: center;
+        min-height: var(--tap-target);
+        padding: 0 var(--space-4);
+        font-family: var(--font-display);
+        font-size: 1.05rem;
+        color: var(--text-secondary);
+        text-decoration: none;
+    }
+
+    .dropdown a[aria-current="page"] {
+        color: var(--text-primary);
+        background-color: var(--surface-3);
+    }
+
+    @media (hover: hover) {
+        .dropdown a:hover {
+            background-color: var(--surface-hover);
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+    }
+</style>
+
+<script>
+    const toggleBtn = document.getElementById("menu-toggle");
+    const dropdown = document.getElementById("site-dropdown");
+
+    if (toggleBtn && dropdown) {
+        const setOpen = (open: boolean) => {
+            dropdown.classList.toggle("is-open", open);
+            toggleBtn.setAttribute("aria-expanded", String(open));
+        };
+
+        toggleBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const isCurrentlyOpen = dropdown.classList.contains("is-open");
+            setOpen(!isCurrentlyOpen);
+        });
+
+        document.addEventListener("click", (event) => {
+            const target = event.target as Node | null;
+            if (
+                target &&
+                !dropdown.contains(target) &&
+                !toggleBtn.contains(target)
+            ) {
+                setOpen(false);
+            }
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (
+                event.key === "Escape" &&
+                dropdown.classList.contains("is-open")
+            ) {
+                setOpen(false);
+                toggleBtn.focus();
+            }
+        });
+    }
+</script>

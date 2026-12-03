@@ -1,0 +1,20 @@
+---
+import type { ProjectLink } from '../data/projects';
+
+interface Props {
+  items: ProjectLink[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="project-links">
+  {
+    items.map((item) => (
+      <a href={item.href} class="project-link">
+        <img src={item.icon} alt={item.alt} loading="lazy" />
+        <span>{item.title}</span>
+      </a>
+    ))
+  }
+</div>

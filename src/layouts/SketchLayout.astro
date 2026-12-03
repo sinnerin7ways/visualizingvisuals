@@ -1,0 +1,33 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  heading: string;
+  message: string;
+  pixelated?: boolean;
+}
+
+const { title, heading, message, pixelated = true } = Astro.props;
+---
+
+<BaseLayout title={title}>
+  <h1 class="page-title">{heading}</h1>
+  <section class="page-intro">
+    <p id="message">{message}</p>
+  </section>
+
+  <div
+    id="canvas-container"
+    class:list={['canvas-stage', { 'canvas-stage--pixelated': pixelated }]}
+  >
+  </div>
+
+  {
+    Astro.slots.has('controls') && (
+      <div class="controls-panel" id="img-controls">
+        <slot name="controls" />
+      </div>
+    )
+  }
+</BaseLayout>

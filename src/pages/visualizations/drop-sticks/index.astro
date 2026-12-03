@@ -1,0 +1,28 @@
+---
+import SketchLayout from '../../../layouts/SketchLayout.astro';
+---
+
+<SketchLayout
+  title="Visuals: Drop Sticks"
+  heading="Drop Sticks"
+  message="Sticks dropped on a canvas."
+  pixelated={false}
+>
+  <Fragment slot="controls">
+    <button id="savePNG" class="btn" type="button">Save PNG</button>
+
+    <label for="quantity" class="control-label">Quantity:</label>
+    <input id="quantity" type="range" min="1" max="100" value="5" />
+
+    <label for="bgColor" class="control-label">Background Color:</label>
+    <input id="bgColor" type="color" value="#000000" />
+
+    <label for="fgColor" class="control-label">Stick Color:</label>
+    <input id="fgColor" type="color" value="#ffffff" />
+  </Fragment>
+</SketchLayout>
+
+<script>
+  import { mountDropSticks } from '../../../sketches/dropSticks';
+  mountDropSticks('canvas-container');
+</script>

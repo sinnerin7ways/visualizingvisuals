@@ -1,0 +1,32 @@
+---
+import SketchLayout from '../../../layouts/SketchLayout.astro';
+---
+
+<SketchLayout
+  title="Visuals: Perlin Map"
+  heading="Perlin Map"
+  message="I dabble in cartography."
+  pixelated={true}
+>
+  <Fragment slot="controls">
+    <button id="savePNG" class="btn" type="button">Save PNG</button>
+    <button id="paintFrame" class="btn" type="button">Paint</button>
+
+    <label for="depthSlider" class="control-label">Octaves:</label>
+    <input type="range" id="depthSlider" min="1" max="8" value="4" />
+
+    <label for="persistSlider" class="control-label">Persistence:</label>
+    <input type="range" id="persistSlider" min="1" max="9" value="5" />
+
+    <label for="seaLevelSlider" class="control-label">Sea Level:</label>
+    <input type="range" id="seaLevelSlider" min="0" max="10" value="5" />
+
+    <label for="sizeSlider" class="control-label">Feature Size:</label>
+    <input type="range" id="sizeSlider" min="1" max="10" value="5" />
+  </Fragment>
+</SketchLayout>
+
+<script>
+  import { mountPerlinMap } from '../../../sketches/perlinMap';
+  mountPerlinMap('canvas-container');
+</script>

@@ -1,0 +1,19 @@
+---
+import SketchLayout from '../../../layouts/SketchLayout.astro';
+---
+
+<SketchLayout
+  title="Visuals: Prophetic Pool Ball"
+  heading="Prophetic Pool Ball"
+  message="Ask me a question..."
+  pixelated={false}
+>
+  <Fragment slot="controls">
+    <button id="shakeBall" class="btn" type="button">Shake</button>
+  </Fragment>
+</SketchLayout>
+
+<script>
+  import { mountPropheticPoolBall } from '../../../sketches/propheticPoolBall';
+  mountPropheticPoolBall('canvas-container');
+</script>

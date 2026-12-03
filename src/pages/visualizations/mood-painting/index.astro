@@ -1,0 +1,45 @@
+---
+import SketchLayout from '../../../layouts/SketchLayout.astro';
+---
+
+<SketchLayout
+  title="Visuals: Mood Painting"
+  heading="Mood Painting"
+  message="Your mood, visualized."
+  pixelated={false}
+>
+  <Fragment slot="controls">
+    <button id="savePNG" class="btn" type="button">Save PNG</button>
+    <button id="paintFrame" class="btn" type="button">Paint</button>
+
+    <label for="goodbadSlider" class="control-label">
+      Overall, how good do you feel right now?
+    </label>
+    <input type="range" id="goodbadSlider" min="-5" max="5" value="0" />
+
+    <label for="happysadSlider" class="control-label">
+      How happy are you right now?
+    </label>
+    <input type="range" id="happysadSlider" min="-5" max="5" value="0" />
+
+    <label for="energySlider" class="control-label">
+      How energized are you right now?
+    </label>
+    <input type="range" id="energySlider" min="-5" max="5" value="0" />
+
+    <label for="calmSlider" class="control-label">
+      How relaxed are you right now?
+    </label>
+    <input type="range" id="calmSlider" min="-5" max="5" value="0" />
+
+    <label for="anxietySlider" class="control-label">
+      How anxious are you right now?
+    </label>
+    <input type="range" id="anxietySlider" min="-5" max="5" value="0" />
+  </Fragment>
+</SketchLayout>
+
+<script>
+  import { mountMoodPainting } from '../../../sketches/moodPainting';
+  mountMoodPainting('canvas-container');
+</script>
