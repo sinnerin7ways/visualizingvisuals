@@ -1,9 +1,14 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import Resume from "../../components/Resume.astro";
 ---
 
-<BaseLayout title="Visuals: Contact">
-    <h1 class="page-title">Contact</h1>
+<BaseLayout title="Visuals: About & Contact">
+    <h1 class="page-title">About Me</h1>
+    <Resume />
+    <br />
+    <br />
+    <h2 class="page-title">Contact Me</h2>
     <section class="page-intro">
         <p>
             Follow me on{" "}
@@ -13,6 +18,19 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
                 rel="noopener noreferrer"
             >
                 X
+            </a>
+            .
+        </p>
+    </section>
+    <section class="page-intro">
+        <p>
+            View my{" "}
+            <a
+                href="https://github.com/sinnerin7ways"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                GitHub
             </a>
             .
         </p>

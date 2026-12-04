@@ -77,8 +77,19 @@ export function mountBugWalk(containerId: string): p5 | null {
 
     const quantitySlider = document.getElementById('quantitySlider') as HTMLInputElement | null;
     const distanceSlider = document.getElementById('distanceSlider') as HTMLInputElement | null;
+    const quantityValue = document.getElementById('quantityValue');
+    const distanceValue = document.getElementById('distanceValue');
     const actionBtn = document.getElementById('actionButt') as HTMLButtonElement | null;
     const saveBtn = document.getElementById('savePNG') as HTMLButtonElement | null;
+
+    const syncLabels = (): void => {
+      if (quantityValue && quantitySlider) {
+        quantityValue.textContent = quantitySlider.value;
+      }
+      if (distanceValue && distanceSlider) {
+        distanceValue.textContent = String(parseInt(distanceSlider.value, 10) * 100);
+      }
+    };
 
     const resetSimulation = (): void => {
       bugs = [];
@@ -97,6 +108,7 @@ export function mountBugWalk(containerId: string): p5 | null {
     };
 
     const updateParameters = (): void => {
+      syncLabels();
       if (!running) resetSimulation();
     };
 
@@ -106,6 +118,7 @@ export function mountBugWalk(containerId: string): p5 | null {
       p.noSmooth();
       p.colorMode(p.HSB, 360, 100, 100);
       p.background(BG_COLOR[0], BG_COLOR[1], BG_COLOR[2]);
+      syncLabels();
       resetSimulation();
       p.noLoop();
 

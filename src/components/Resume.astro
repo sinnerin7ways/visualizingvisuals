@@ -1,0 +1,267 @@
+---
+interface ExperienceItem {
+  role: string;
+  dates: string;
+  summary: string;
+}
+
+interface SkillGroup {
+  label: string;
+  items: string;
+}
+
+const pdfHref = '/assets/docs/--RESUME--.pdf';
+
+const skillGroups: SkillGroup[] = [
+  {
+    label: 'Web & Code',
+    items: 'TypeScript, JavaScript, HTML5, CSS3, Astro, Vite, p5.js, Git, GitHub Actions.',
+  },
+  {
+    label: 'Creative & Digital',
+    items: 'Generative & Interactive Visuals, Responsive UI Design, Photography, eCommerce, AI Design Workflows.',
+  },
+  {
+    label: 'Operations',
+    items: 'Team Leadership, Staff Training, Scheduling, Inventory Management, Customer Resolution.',
+  },
+];
+
+const experience: ExperienceItem[] = [
+  {
+    role: 'Independent, Visualizing Visuals',
+    dates: '2022 – Present',
+    summary:
+      'Designed, coded, and deployed visualizingvisuals.com with Astro, TypeScript, Vite, and automated GitHub Actions. Built 8 interactive p5.js visualizations with mobile-first layouts, live parameter controls, and PNG exports, alongside original paintings, video work, and a digital storefront.',
+  },
+  {
+    role: 'Delivery Driver, DoorDash',
+    dates: '2021 – Present',
+    summary:
+      'Managed self-directed schedules, multi-stop routing, and reliable on-time deliveries across the Huntsville area.',
+  },
+  {
+    role: 'Store Manager, Dollar General',
+    dates: '2024 – 2026',
+    summary:
+      'Ran daily store operations, overseeing inventory, staff scheduling, and team coordination across every shift. Handled opening and closing duties while stepping in early to resolve customer and staffing issues.',
+  },
+  {
+    role: "Shift Manager, Papa John's Pizza",
+    dates: '2019 – 2024',
+    summary:
+      'Led nightly shifts and coordinated driver dispatch during peak hours. Trained new hires on store workflows and quality standards while keeping service fast and customers happy.',
+  },
+];
+---
+
+<section class="resume-wrap" aria-labelledby="resume-heading">
+  <article class="resume-sheet">
+    <header class="resume-header">
+      <h2 id="resume-heading" class="resume-name">Noah McCarver</h2>
+      <p class="resume-tagline">Creative Developer — Designer — Problem Solver</p>
+    </header>
+
+    <div class="resume-section">
+      <h3>Profile</h3>
+      <p>
+        Visual creator and front-end developer who builds interactive web experiments,
+        generative art, and clean responsive interfaces. Brings years of hands-on store and
+        shift management to taking projects from first sketch to live deployment.
+      </p>
+    </div>
+
+    <div class="resume-section">
+      <h3>Skills</h3>
+      <ul class="resume-skills">
+        {
+          skillGroups.map((group) => (
+            <li>
+              <strong>{group.label}:</strong> {group.items}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="resume-section">
+      <h3>Education</h3>
+      <p class="resume-subhead">Percy Julian High School, Montgomery, AL — 2019</p>
+      <p>General Studies + 4-Year Information Technology Program</p>
+    </div>
+
+    <div class="resume-section">
+      <h3>Experience</h3>
+      <div class="resume-roles">
+        {
+          experience.map((job) => (
+            <div class="resume-role">
+              <p class="resume-subhead">
+                {job.role} — {job.dates}
+              </p>
+              <p>{job.summary}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <footer class="resume-footer">
+      <span>Huntsville, AL</span>
+      <span aria-hidden="true">·</span>
+      <a href="mailto:visualizingvisuals@gmail.com">visualizingvisuals@gmail.com</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://visualizingvisuals.com">visualizingvisuals.com</a>
+    </footer>
+  </article>
+
+  <div class="resume-actions">
+    <a
+      href={pdfHref}
+      class="btn"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      View Resume (PDF)
+    </a>
+    <a
+      href={pdfHref}
+      class="btn"
+      download="Noah-McCarver-Resume.pdf"
+    >
+      Download PDF
+    </a>
+  </div>
+</section>
+
+<style>
+  .resume-wrap {
+    width: 100%;
+    max-width: 760px;
+    margin-top: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-5);
+  }
+
+  .resume-sheet {
+    width: 100%;
+    padding: var(--space-6) var(--space-5);
+    background-color: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    text-align: center;
+  }
+
+  .resume-header {
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--border-default);
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .resume-name {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 4.5vw, 2rem);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: var(--space-2);
+  }
+
+  .resume-tagline {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-style: italic;
+  }
+
+  .resume-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .resume-section h3 {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    margin-bottom: var(--space-1);
+  }
+
+  .resume-section p {
+    color: var(--text-secondary);
+    max-width: 62ch;
+    margin-inline: auto;
+  }
+
+  .resume-skills {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    max-width: 62ch;
+    margin-inline: auto;
+  }
+
+  .resume-skills strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .resume-roles {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .resume-role {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .resume-subhead {
+    color: var(--text-primary) !important;
+    font-style: italic;
+    letter-spacing: 0.03em;
+    font-size: 0.95rem;
+  }
+
+  .resume-footer {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .resume-footer a {
+    color: var(--text-secondary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .resume-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 640px) {
+    .resume-sheet {
+      padding: var(--space-8) var(--space-6);
+    }
+  }
+</style>

@@ -12,10 +12,14 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
     <button class="btn" id="savePNG" type="button">Save PNG</button>
     <button class="btn" id="actionButt" type="button">Start</button>
 
-    <label for="quantitySlider" class="control-label">Bug Quantity:</label>
+    <label for="quantitySlider" class="control-label">
+      Bug Quantity: <span id="quantityValue">1</span>
+    </label>
     <input type="range" id="quantitySlider" min="1" max="6" value="1" />
 
-    <label for="distanceSlider" class="control-label">Distance:</label>
+    <label for="distanceSlider" class="control-label">
+      Distance: <span id="distanceValue">100</span>
+    </label>
     <input type="range" id="distanceSlider" min="1" max="6" value="1" />
   </Fragment>
 </SketchLayout>

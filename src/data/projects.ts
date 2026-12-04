@@ -7,7 +7,7 @@ export interface ProjectLink {
 
 export const homeLinks: ProjectLink[] = [
   {
-    title: 'Visualizations',
+    title: 'Code Visuals',
     href: '/visualizations/',
     icon: '/assets/page-icons/visualizations.png',
     alt: 'visualizations',
@@ -19,7 +19,7 @@ export const homeLinks: ProjectLink[] = [
     alt: 'Videos',
   },
   {
-    title: 'Contact',
+    title: 'About & Contact',
     href: '/contact/',
     icon: '/assets/page-icons/contact-icon.png',
     alt: 'Contact',
