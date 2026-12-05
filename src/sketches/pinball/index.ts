@@ -32,15 +32,54 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   const renderer = new PinballRenderer3D(container);
   const audio = new PinballAudio();
 
-  // Floating callout & touch-hint overlay inside the canvas stage
+  // Floating overlay inside the canvas stage (callouts, launch prompt, nudge flash, fullscreen HUD)
   const overlay = document.createElement('div');
   overlay.className = 'pinball-overlay';
-  overlay.setAttribute('aria-hidden', 'true');
   container.appendChild(overlay);
 
+  // Fullscreen mini-HUD + floating fullscreen toggle button
+  const stageBar = document.createElement('div');
+  stageBar.className = 'pinball-stage-bar';
+  stageBar.innerHTML = `
+    <div class="pinball-fs-hud" aria-hidden="true">
+      <span id="fsScore" class="pinball-fs-hud__score">0</span>
+      <span id="fsMult" class="pinball-fs-hud__meta">1×</span>
+      <span id="fsBalls" class="pinball-fs-hud__meta">● ● ●</span>
+    </div>
+    <button type="button" id="stageFullscreenBtn" class="pinball-fs-btn" aria-label="Toggle Fullscreen" title="Fullscreen (F)">⛶</button>
+  `;
+  overlay.appendChild(stageBar);
+
+  const fsScoreEl = stageBar.querySelector('#fsScore');
+  const fsMultEl = stageBar.querySelector('#fsMult');
+  const fsBallsEl = stageBar.querySelector('#fsBalls');
+  const stageFsBtn = stageBar.querySelector('#stageFullscreenBtn') as HTMLButtonElement | null;
+
+  // Top-edge nudge ripple bar
+  const nudgeFlash = document.createElement('div');
+  nudgeFlash.className = 'pinball-nudge-flash';
+  nudgeFlash.setAttribute('aria-hidden', 'true');
+  overlay.appendChild(nudgeFlash);
+
+  // Pulsing on-canvas Launch prompt + live spring charge bar (shown whenever launch is ready)
+  const launchPrompt = document.createElement('div');
+  launchPrompt.className = 'pinball-launch-prompt';
+  launchPrompt.setAttribute('aria-hidden', 'true');
+  launchPrompt.innerHTML = `
+    <span class="pinball-launch-prompt__label">HOLD ANYWHERE TO LAUNCH</span>
+    <div class="pinball-launch-prompt__track">
+      <div id="plungerMeterFill" class="pinball-launch-prompt__fill"></div>
+    </div>
+  `;
+  overlay.appendChild(launchPrompt);
+  const plungerMeterFill = launchPrompt.querySelector('#plungerMeterFill') as HTMLElement | null;
+
+  // Subtle mobile zone hints (fade out after first flipper tap)
   const touchHints = document.createElement('div');
   touchHints.className = 'pinball-touch-hints';
-  touchHints.innerHTML = '<span>TAP LEFT</span><span>TAP RIGHT</span>';
+  touchHints.setAttribute('aria-hidden', 'true');
+  touchHints.innerHTML =
+    '<span class="pinball-touch-hints__top">TAP TOP EDGE TO NUDGE</span><div class="pinball-touch-hints__bottom"><span>TAP LEFT</span><span>TAP RIGHT</span></div>';
   overlay.appendChild(touchHints);
 
   let hintsDismissed = false;
@@ -61,7 +100,7 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
     if (callout.x !== undefined && callout.y !== undefined && !callout.major) {
       const { px, py } = renderer.projectToScreen(callout.x, callout.y);
       el.style.left = `${Math.max(48, Math.min(container.clientWidth - 48, px))}px`;
-      el.style.top = `${Math.max(36, Math.min(container.clientHeight - 36, py))}px`;
+      el.style.top = `${Math.max(42, Math.min(container.clientHeight - 36, py))}px`;
     } else {
       el.style.left = '50%';
       el.style.top = callout.major ? '34%' : '45%';
@@ -83,19 +122,18 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   const nudgeBtn = document.getElementById('nudgeBtn') as HTMLButtonElement | null;
   const cameraBtn = document.getElementById('cameraBtn') as HTMLButtonElement | null;
   const soundBtn = document.getElementById('soundBtn') as HTMLButtonElement | null;
+  const fullscreenBtn = document.getElementById('fullscreenBtn') as HTMLButtonElement | null;
 
   const lbListEl = document.getElementById('pinballLeaderboardList');
   const lbSourceEl = document.getElementById('pinballLeaderboardSource');
 
-  // Game Over & 3–4 char initial picker modal mounted inside #canvas-container
+  // Game Over & 3–4 char initial picker modal
   const modalEl = document.getElementById('pinballModal');
   const modalScoreEl = document.getElementById('pinballModalScore');
   const modalSubtitleEl = document.getElementById('pinballModalSubtitle');
   const modalErrorEl = document.getElementById('pinballModalError');
   const pickerSectionEl = document.getElementById('pinballInitialPicker');
-  const slotEls = Array.from(
-    document.querySelectorAll<HTMLElement>('.pinball-slot__char')
-  );
+  const slotEls = Array.from(document.querySelectorAll<HTMLElement>('.pinball-slot__char'));
   const slotButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>('.pinball-slot__btn')
   );
@@ -109,6 +147,64 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   let pendingScore = 0;
   let activeSlot = 0;
   let slotChars: [string, string, string, string] = ['A', 'A', 'A', ' '];
+  let isCssFullscreen = false;
+
+  const syncFullscreenUI = (): void => {
+    const active = isCssFullscreen || document.fullscreenElement === container;
+    container.classList.toggle('pinball-stage--fullscreen', active);
+    document.body.classList.toggle('pinball-body-lock', active);
+    if (stageFsBtn) {
+      stageFsBtn.textContent = active ? '✕' : '⛶';
+      stageFsBtn.setAttribute('aria-label', active ? 'Exit Fullscreen' : 'Enter Fullscreen');
+    }
+    if (fullscreenBtn) {
+      fullscreenBtn.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+    }
+    requestAnimationFrame(() => {
+      renderer.resize(container.clientWidth, container.clientHeight);
+    });
+  };
+
+  const toggleFullscreen = async (): Promise<void> => {
+    const nativeFs = document.fullscreenElement === container;
+    if (nativeFs) {
+      isCssFullscreen = false;
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // Fallback already handled
+      }
+      syncFullscreenUI();
+      return;
+    }
+
+    if (isCssFullscreen) {
+      isCssFullscreen = false;
+      syncFullscreenUI();
+      return;
+    }
+
+    // Try native Fullscreen API first; gracefully fall back to CSS viewport fullscreen (iOS Safari)
+    if (typeof container.requestFullscreen === 'function') {
+      try {
+        await container.requestFullscreen();
+        syncFullscreenUI();
+        return;
+      } catch {
+        // Fall through to CSS fullscreen
+      }
+    }
+    isCssFullscreen = true;
+    syncFullscreenUI();
+  };
+
+  const onFullscreenChange = (): void => {
+    if (document.fullscreenElement !== container) {
+      isCssFullscreen = false;
+    }
+    syncFullscreenUI();
+  };
+  document.addEventListener('fullscreenchange', onFullscreenChange);
 
   const loadInitialSlotsFromTag = (tag: string): void => {
     const clean = tag.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
@@ -192,6 +288,9 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   };
 
   const openGameOverModal = (finalScore: number): void => {
+    if (isCssFullscreen || document.fullscreenElement === container) {
+      void toggleFullscreen();
+    }
     pendingScore = finalScore;
     modalQualifies = qualifiesForLeaderboard(finalScore, leaderboardEntries);
     modalOpen = true;
@@ -292,8 +391,14 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   };
 
   const keyState = { left: false, right: false, plunger: false };
-  const touchPointers = new Map<number, 'left' | 'right'>();
+  const touchPointers = new Map<number, 'left' | 'right' | 'launch'>();
   let buttonPlungerHeld = false;
+
+  /** True when the only active ball is resting in the shooter lane waiting to launch. */
+  const isLaunchMode = (): boolean =>
+    rules.phase !== 'gameOver' &&
+    physics.balls.length === 1 &&
+    physics.hasBallReadyToLaunch();
 
   const syncInput = (): void => {
     if (rules.tilted || modalOpen) {
@@ -305,10 +410,21 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
 
     let touchLeft = false;
     let touchRight = false;
-    for (const side of touchPointers.values()) {
-      if (side === 'left') touchLeft = true;
-      else touchRight = true;
+    let touchLaunch = false;
+    for (const role of touchPointers.values()) {
+      if (role === 'left') touchLeft = true;
+      else if (role === 'right') touchRight = true;
+      else touchLaunch = true;
     }
+
+    // While launch is ready, disable flippers so tapping/holding anywhere cleanly launches
+    if (isLaunchMode()) {
+      input.leftFlipper = false;
+      input.rightFlipper = false;
+      input.plungerHeld = keyState.plunger || buttonPlungerHeld || touchLaunch;
+      return;
+    }
+
     const nextLeft = keyState.left || touchLeft;
     const nextRight = keyState.right || touchRight;
 
@@ -317,15 +433,25 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
 
     input.leftFlipper = nextLeft;
     input.rightFlipper = nextRight;
-    input.plungerHeld = keyState.plunger || buttonPlungerHeld;
+    input.plungerHeld = keyState.plunger || buttonPlungerHeld || touchLaunch;
   };
 
   const syncHud = (): void => {
-    if (scoreEl) scoreEl.textContent = rules.score.toLocaleString();
+    const scoreStr = rules.score.toLocaleString();
+    if (scoreEl) scoreEl.textContent = scoreStr;
     if (multEl) multEl.textContent = `${rules.multiplier}×`;
     if (ballEl) ballEl.textContent = String(rules.ballsLeft);
+
+    if (fsScoreEl) fsScoreEl.textContent = scoreStr;
+    if (fsMultEl) fsMultEl.textContent = `${rules.multiplier}×`;
+    if (fsBallsEl) {
+      fsBallsEl.textContent =
+        rules.ballsLeft > 0 ? Array(rules.ballsLeft).fill('●').join(' ') : '—';
+    }
+
     renderer.setMultiplierDisplay(rules.multiplier);
     renderer.setWarpShieldTimer(rules.ballSaveTimer);
+    renderer.setTilted(rules.tilted);
   };
 
   const startNewGame = (): void => {
@@ -348,11 +474,15 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
     if (physics.nudge((Math.random() - 0.5) * 2.4, -2.2, nudgeEvents)) {
       renderer.handleEvents(nudgeEvents);
       rules.handleNudge(physics);
+      renderer.setTilted(rules.tilted);
+      nudgeFlash.classList.remove('pinball-nudge-flash--active');
+      void nudgeFlash.offsetWidth;
+      nudgeFlash.classList.add('pinball-nudge-flash--active');
       if (rules.tilted) syncInput();
     }
   };
 
-  // Keyboard listeners (paused for game when initial-entry modal is open)
+  // Keyboard listeners
   const onKeyDown = (e: KeyboardEvent): void => {
     if (modalOpen) {
       if (modalQualifies) {
@@ -440,6 +570,11 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
       cycleCamera();
     } else if (e.code === 'KeyM') {
       toggleSound();
+    } else if (e.code === 'KeyF') {
+      e.preventDefault();
+      void toggleFullscreen();
+    } else if (e.code === 'Escape' && isCssFullscreen) {
+      void toggleFullscreen();
     }
   };
 
@@ -459,7 +594,7 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
 
-  // Wire arcade stepper buttons for mobile & mouse
+  // Arcade initial picker steppers
   slotButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.slot ?? 0);
@@ -480,7 +615,9 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   });
   playAgainBtn?.addEventListener('click', startNewGame);
 
-  // Multi-touch pointer controls directly on the 3D canvas
+  // Smart multi-touch controls directly on the 3D canvas:
+  // 1) Launch ready -> hold anywhere to charge plunger, release to launch (paddles paused)
+  // 2) In play -> top 22% nudges the table, lower-left/lower-right control flippers
   const canvasEl = renderer.renderer.domElement;
   canvasEl.style.touchAction = 'none';
   canvasEl.style.userSelect = 'none';
@@ -491,10 +628,25 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
     if (modalOpen) return;
     e.preventDefault();
     audio.unlock();
-    dismissHints();
     canvasEl.setPointerCapture(e.pointerId);
+
+    if (isLaunchMode()) {
+      touchPointers.set(e.pointerId, 'launch');
+      syncInput();
+      return;
+    }
+
+    dismissHints();
     const rect = canvasEl.getBoundingClientRect();
     const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const relY = (e.clientY - rect.top) / Math.max(1, rect.height);
+
+    // Top 22% of the canvas taps to nudge!
+    if (relY < 0.22) {
+      triggerNudge();
+      return;
+    }
+
     const side: 'left' | 'right' = relX < 0.5 ? 'left' : 'right';
     touchPointers.set(e.pointerId, side);
     if (!rules.tilted) physics.shiftRollovers(side === 'left' ? -1 : 1);
@@ -511,12 +663,11 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   canvasEl.addEventListener('pointerup', onPointerEnd);
   canvasEl.addEventListener('pointercancel', onPointerEnd);
 
-  // Launch button (hold to compress spring, release to fire)
+  // Controls panel buttons
   const startPlunger = (e: Event): void => {
     if (modalOpen) return;
     e.preventDefault();
     audio.unlock();
-    dismissHints();
     buttonPlungerHeld = true;
     syncInput();
   };
@@ -533,6 +684,13 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   nudgeBtn?.addEventListener('click', triggerNudge);
   cameraBtn?.addEventListener('click', cycleCamera);
   soundBtn?.addEventListener('click', toggleSound);
+  fullscreenBtn?.addEventListener('click', () => {
+    void toggleFullscreen();
+  });
+  stageFsBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    void toggleFullscreen();
+  });
   resetBtn?.addEventListener('click', startNewGame);
 
   const ro = new ResizeObserver(() => {
@@ -565,6 +723,13 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
       accumulator -= FIXED_DT;
     }
 
+    // Update on-canvas launch prompt & charge meter bar
+    const readyToLaunch = isLaunchMode() && !modalOpen;
+    launchPrompt.classList.toggle('pinball-launch-prompt--visible', readyToLaunch);
+    if (plungerMeterFill) {
+      plungerMeterFill.style.transform = `scaleX(${physics.plungerCompression.toFixed(3)})`;
+    }
+
     renderer.syncAndRender(physics, rawDt);
     rafId = requestAnimationFrame(loop);
   };
@@ -574,6 +739,8 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   return () => {
     cancelAnimationFrame(rafId);
     ro.disconnect();
+    document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.body.classList.remove('pinball-body-lock');
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('pointerup', endPlunger);

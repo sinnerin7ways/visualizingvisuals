@@ -249,6 +249,26 @@ export class PinballGameRules {
           this.callbacks.onStatusMessage(`Warp Slingshot! +${pts.toLocaleString()} pts.`);
           break;
         }
+        case 'tunnelEnter': {
+          this.audio.playWormholeCapture();
+          break;
+        }
+        case 'tunnelExit': {
+          const combo = this.advanceCombo();
+          const pts = (750 + combo * 100) * this.multiplier;
+          this.score += pts;
+          this.ballBonus += 300;
+          this.audio.playWormholeEject();
+          this.callbacks.onCallout({
+            text: `HYPERSPACE! +${pts.toLocaleString()}`,
+            color: '#38e8ff',
+            x: ev.x,
+            y: ev.y,
+            major: true,
+          });
+          this.callbacks.onStatusMessage(`Hyperspace Tunnel! +${pts.toLocaleString()} pts.`);
+          break;
+        }
       }
     }
   }

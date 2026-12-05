@@ -4,6 +4,7 @@ import type {
   FlipperDef,
   RolloverDef,
   SlingshotDef,
+  TunnelDef,
   Vec2,
   WallSegment,
   WormholeDef,
@@ -184,6 +185,18 @@ export const WORMHOLE: WormholeDef = {
   ejectAngleRad: 0.48, // Launches down-right across the center playfield
   ejectSpeed: 14.2,
   color: '#b45cff',
+};
+
+/** Sub-surface Hyperspace Tunnel connecting the right upper alley to the upper-left orbit. */
+export const HYPERSPACE_TUNNEL: TunnelDef = {
+  id: 'hyperspace-tunnel',
+  entry: { x: 2.55, y: -2.25 },
+  exit: { x: -2.15, y: -4.55 },
+  entryRadius: 0.44,
+  ejectAngleRad: 1.18, // Launches briskly down-right into the bumper cluster
+  ejectSpeed: 13.4,
+  durationSec: 0.46,
+  color: '#38e8ff',
 };
 
 function buildTableWalls(): WallSegment[] {

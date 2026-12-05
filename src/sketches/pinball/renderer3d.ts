@@ -8,6 +8,7 @@ import {
   BUMPERS,
   DROP_TARGETS,
   FLIPPERS,
+  HYPERSPACE_TUNNEL,
   PLUNGER_CONFIG,
   ROLLOVERS,
   SLINGSHOTS,
@@ -313,6 +314,20 @@ export class PinballRenderer3D {
   private turbineMesh: THREE.Mesh;
   private turbineSpin = 1.2;
 
+  // Wacky space mascot, UFO, and Hyperspace Tunnel
+  private alienGroup: THREE.Group;
+  private alienLeftArm: THREE.Mesh;
+  private alienRightArm: THREE.Mesh;
+  private alienAntennaMat: THREE.MeshStandardMaterial;
+  private alienExcite = 0;
+  private alienSpin = 0;
+  private alienTilted = false;
+  private ufoGroup: THREE.Group;
+  private ufoBeamMat: THREE.MeshBasicMaterial;
+  private ufoExcite = 0;
+  private tunnelTubeMat: THREE.MeshStandardMaterial;
+  private tunnelFlash = 0;
+
   private shockwaves: Shockwave[] = [];
   private shockwaveGeo: THREE.RingGeometry;
   private sparks: Spark[] = [];
@@ -431,6 +446,17 @@ export class PinballRenderer3D {
     this.moonPivot = planet.moonPivot;
     this.radarDish = this.buildRadarDish();
     this.turbineMesh = this.buildSpaceTurbine();
+    this.tunnelTubeMat = this.buildHyperspaceTunnel();
+    this.buildShooterTunnelHoops();
+    this.buildSpaceCrystals();
+    const alien = this.buildStandingAlien();
+    this.alienGroup = alien.group;
+    this.alienLeftArm = alien.leftArm;
+    this.alienRightArm = alien.rightArm;
+    this.alienAntennaMat = alien.antennaMat;
+    const ufo = this.buildHoveringUfo();
+    this.ufoGroup = ufo.group;
+    this.ufoBeamMat = ufo.beamMat;
 
     this.shockwaveGeo = new THREE.RingGeometry(0.84, 1.0, 36);
     this.initShockwavePool();
@@ -458,6 +484,10 @@ export class PinballRenderer3D {
 
   setWarpShieldTimer(seconds: number): void {
     this.warpShieldTimer = seconds;
+  }
+
+  setTilted(tilted: boolean): void {
+    this.alienTilted = tilted;
   }
 
   /** Projects a 2D table coordinate (x, y) into pixel coordinates inside the canvas. */
@@ -1011,6 +1041,258 @@ export class PinballRenderer3D {
     return hub;
   }
 
+  /** Glowing subterranean Hyperspace Tunnel with entry/exit portal arches. */
+  private buildHyperspaceTunnel(): THREE.MeshStandardMaterial {
+    const color = new THREE.Color(HYPERSPACE_TUNNEL.color);
+    const archGeo = new THREE.TorusGeometry(0.42, 0.055, 12, 24, Math.PI);
+    const archMat = new THREE.MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: 0.9,
+      roughness: 0.2,
+    });
+
+    const entryArch = new THREE.Mesh(archGeo, archMat);
+    entryArch.position.set(HYPERSPACE_TUNNEL.entry.x, 0.04, HYPERSPACE_TUNNEL.entry.y);
+    entryArch.rotation.y = 0.45;
+    this.scene.add(entryArch);
+
+    const exitArch = new THREE.Mesh(archGeo, archMat);
+    exitArch.position.set(HYPERSPACE_TUNNEL.exit.x, 0.04, HYPERSPACE_TUNNEL.exit.y);
+    exitArch.rotation.y = -0.55;
+    this.scene.add(exitArch);
+
+    // Dark recessed portal pads
+    const padGeo = new THREE.CircleGeometry(0.36, 20);
+    const padMat = new THREE.MeshBasicMaterial({ color: 0x030812 });
+    for (const pt of [HYPERSPACE_TUNNEL.entry, HYPERSPACE_TUNNEL.exit]) {
+      const pad = new THREE.Mesh(padGeo, padMat);
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(pt.x, 0.015, pt.y);
+      this.scene.add(pad);
+    }
+
+    // Translucent glowing glass conduit curving underneath the smoked-glass playfield
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(HYPERSPACE_TUNNEL.entry.x, -0.34, HYPERSPACE_TUNNEL.entry.y),
+      new THREE.Vector3(0.25, -0.52, -3.75),
+      new THREE.Vector3(HYPERSPACE_TUNNEL.exit.x, -0.34, HYPERSPACE_TUNNEL.exit.y)
+    );
+    const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.3, 14, false);
+    const tubeMat = new THREE.MeshStandardMaterial({
+      color: 0x1e607a,
+      emissive: color,
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: 0.38,
+      roughness: 0.2,
+    });
+    this.scene.add(new THREE.Mesh(tubeGeo, tubeMat));
+    return tubeMat;
+  }
+
+  /** Glowing neon tunnel hoops arching over the upper shooter lane. */
+  private buildShooterTunnelHoops(): void {
+    const hoopGeo = new THREE.TorusGeometry(0.46, 0.04, 10, 22, Math.PI);
+    const hoopMat = new THREE.MeshStandardMaterial({
+      color: 0x4bf1ac,
+      emissive: 0x4bf1ac,
+      emissiveIntensity: 0.65,
+      roughness: 0.22,
+    });
+    for (const z of [-1.2, -2.3, -3.4]) {
+      const hoop = new THREE.Mesh(hoopGeo, hoopMat);
+      hoop.position.set(PLUNGER_CONFIG.laneCenterX, 0.32, z);
+      this.scene.add(hoop);
+    }
+  }
+
+  /** Faceted neon crystal clusters mounted on the cabinet ledges. */
+  private buildSpaceCrystals(): void {
+    const shardGeo = new THREE.ConeGeometry(0.18, 0.72, 5);
+    const clusters: { x: number; z: number; color: number }[] = [
+      { x: -5.1, z: 4.9, color: 0xb45cff },
+      { x: 5.15, z: 3.9, color: 0x38e8ff },
+      { x: -5.05, z: -2.2, color: 0xff5e7e },
+    ];
+    for (const c of clusters) {
+      const col = new THREE.Color(c.color);
+      const mat = new THREE.MeshStandardMaterial({
+        color: col,
+        emissive: col,
+        emissiveIntensity: 0.52,
+        roughness: 0.25,
+        metalness: 0.3,
+        flatShading: true,
+      });
+      const grp = new THREE.Group();
+      grp.position.set(c.x, 0.72, c.z);
+      const offsets: [number, number, number, number, number][] = [
+        [0, 0.35, 0, 0.1, 1.0],
+        [0.16, 0.24, 0.12, -0.28, 0.72],
+        [-0.14, 0.22, -0.1, 0.32, 0.68],
+      ];
+      for (const [ox, oy, oz, tilt, s] of offsets) {
+        const m = new THREE.Mesh(shardGeo, mat);
+        m.position.set(ox, oy, oz);
+        m.rotation.z = tilt;
+        m.scale.set(s, s, s);
+        grp.add(m);
+      }
+      this.scene.add(grp);
+    }
+  }
+
+  /** Stylized standing 3D Alien mascot perched beside the left rail reacting to gameplay. */
+  private buildStandingAlien(): {
+    group: THREE.Group;
+    leftArm: THREE.Mesh;
+    rightArm: THREE.Mesh;
+    antennaMat: THREE.MeshStandardMaterial;
+  } {
+    const group = new THREE.Group();
+    group.position.set(-5.15, 0.82, 0.45);
+    group.rotation.y = Math.PI * 0.38;
+
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: 0x3ed694,
+      emissive: 0x1a6e4a,
+      emissiveIntensity: 0.35,
+      roughness: 0.38,
+    });
+    const suitMat = new THREE.MeshStandardMaterial({
+      color: 0x262d42,
+      metalness: 0.55,
+      roughness: 0.35,
+    });
+    const eyeMat = new THREE.MeshStandardMaterial({
+      color: 0x05060a,
+      roughness: 0.08,
+      metalness: 0.5,
+    });
+    const antennaMat = new THREE.MeshStandardMaterial({
+      color: 0x4bf1ac,
+      emissive: 0x4bf1ac,
+      emissiveIntensity: 0.85,
+      roughness: 0.2,
+    });
+
+    // Little boots / legs
+    const legGeo = new THREE.CylinderGeometry(0.08, 0.1, 0.34, 10);
+    const leftLeg = new THREE.Mesh(legGeo, suitMat);
+    leftLeg.position.set(-0.14, 0.17, 0);
+    const rightLeg = new THREE.Mesh(legGeo, suitMat);
+    rightLeg.position.set(0.14, 0.17, 0);
+    group.add(leftLeg, rightLeg);
+
+    // Torso
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.28, 6, 12), suitMat);
+    torso.position.y = 0.58;
+    group.add(torso);
+
+    // Waving arms
+    const armGeo = new THREE.CapsuleGeometry(0.065, 0.32, 4, 8);
+    armGeo.translate(0, 0.16, 0);
+    const leftArm = new THREE.Mesh(armGeo, skinMat);
+    leftArm.position.set(-0.27, 0.68, 0);
+    leftArm.rotation.z = 0.55;
+    const rightArm = new THREE.Mesh(armGeo, skinMat);
+    rightArm.position.set(0.27, 0.68, 0);
+    rightArm.rotation.z = -0.55;
+    group.add(leftArm, rightArm);
+
+    // Classic oversized alien head
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 16), skinMat);
+    head.scale.set(1.06, 0.92, 0.96);
+    head.position.y = 1.15;
+    group.add(head);
+
+    // Big glossy oval alien eyes
+    const eyeGeo = new THREE.SphereGeometry(0.12, 12, 12);
+    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+    leftEye.scale.set(0.85, 1.3, 0.55);
+    leftEye.position.set(-0.14, 1.17, 0.29);
+    leftEye.rotation.z = 0.25;
+    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+    rightEye.scale.set(0.85, 1.3, 0.55);
+    rightEye.position.set(0.14, 1.17, 0.29);
+    rightEye.rotation.z = -0.25;
+    group.add(leftEye, rightEye);
+
+    // Bouncy glowing antennae
+    const stalkGeo = new THREE.CylinderGeometry(0.02, 0.025, 0.34, 8);
+    const tipGeo = new THREE.SphereGeometry(0.075, 10, 10);
+    for (const side of [-1, 1]) {
+      const stalk = new THREE.Mesh(stalkGeo, skinMat);
+      stalk.position.set(side * 0.18, 1.56, 0);
+      stalk.rotation.z = -side * 0.34;
+      group.add(stalk);
+
+      const tip = new THREE.Mesh(tipGeo, antennaMat);
+      tip.position.set(side * 0.24, 1.72, 0);
+      group.add(tip);
+    }
+
+    this.scene.add(group);
+    return { group, leftArm, rightArm, antennaMat };
+  }
+
+  /** Hovering UFO patrolling the top arch with a pulsing translucent tractor beam. */
+  private buildHoveringUfo(): { group: THREE.Group; beamMat: THREE.MeshBasicMaterial } {
+    const group = new THREE.Group();
+    group.position.set(0, 2.45, -7.85);
+
+    const saucerMat = new THREE.MeshStandardMaterial({
+      color: 0x5c6882,
+      metalness: 0.85,
+      roughness: 0.22,
+    });
+    const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.95, 0.22, 24), saucerMat);
+    group.add(saucer);
+
+    const domeMat = new THREE.MeshStandardMaterial({
+      color: 0x38e8ff,
+      emissive: 0x38e8ff,
+      emissiveIntensity: 0.75,
+      transparent: true,
+      opacity: 0.75,
+      roughness: 0.15,
+    });
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      domeMat
+    );
+    dome.position.y = 0.08;
+    group.add(dome);
+
+    const rimRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.84, 0.04, 8, 28),
+      new THREE.MeshStandardMaterial({
+        color: 0x4bf1ac,
+        emissive: 0x4bf1ac,
+        emissiveIntensity: 0.9,
+      })
+    );
+    rimRing.rotation.x = Math.PI / 2;
+    group.add(rimRing);
+
+    const beamGeo = new THREE.ConeGeometry(1.15, 2.5, 20, 1, true);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0x4bf1ac,
+      transparent: true,
+      opacity: 0.1,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.position.y = -1.3;
+    group.add(beam);
+
+    this.scene.add(group);
+    return { group, beamMat };
+  }
+
   private buildBumpers(): void {
     for (const b of BUMPERS) {
       const group = new THREE.Group();
@@ -1383,6 +1665,7 @@ export class PinballRenderer3D {
         this.spawnShockwave(ev.x, ev.y, ev.color, 0.55, 2.0, 0.34);
         this.spawnSparks(ev.x, ev.y, ev.color, 9);
         this.turbineSpin = Math.min(14, this.turbineSpin + 3.5);
+        this.alienExcite = Math.min(1.4, this.alienExcite + 0.55);
         this.addCameraShake(0.11 * ev.intensity);
       } else if (ev.type === 'slingshotHit') {
         const s = this.slingshotVisuals.find((item) => item.id === ev.id);
@@ -1390,19 +1673,24 @@ export class PinballRenderer3D {
         this.triggerHitLight(ev.x, ev.y, ev.color, 2.4);
         this.spawnShockwave(ev.x, ev.y, ev.color, 0.3, 1.35, 0.28);
         this.spawnSparks(ev.x, ev.y, ev.color, 6);
+        this.alienExcite = Math.min(1.2, this.alienExcite + 0.35);
         this.addCameraShake(0.07);
       } else if (ev.type === 'targetHit') {
         this.triggerHitLight(ev.x, ev.y, ev.color, 2.8);
         this.spawnShockwave(ev.x, ev.y, ev.color, 0.35, 1.7, 0.34);
         this.spawnSparks(ev.x, ev.y, ev.color, ev.allDown ? 16 : 7);
+        this.alienExcite = 1.4;
         this.addCameraShake(ev.allDown ? 0.2 : 0.06);
         if (ev.allDown) {
           this.cabinetPulse = 1.0;
           this.radarSpinBoost = 5.0;
+          this.alienSpin = Math.PI * 4;
+          this.ufoExcite = 1.5;
         }
       } else if (ev.type === 'rollover') {
         this.spawnShockwave(ev.x, ev.y, ev.color, 0.3, 1.15, 0.26);
         this.spawnSparks(ev.x, ev.y, ev.color, 5);
+        this.ufoExcite = Math.min(1.2, this.ufoExcite + 0.6);
       } else if (ev.type === 'wormholeCapture') {
         this.wormholeFlash = 1.0;
         this.triggerHitLight(ev.x, ev.y, ev.color, 3.2);
@@ -1411,10 +1699,26 @@ export class PinballRenderer3D {
         this.wormholeFlash = 1.2;
         this.cabinetPulse = 0.8;
         this.radarSpinBoost = 6.0;
+        this.alienExcite = 1.5;
+        this.alienSpin = Math.PI * 2;
+        this.ufoExcite = 1.2;
         this.triggerHitLight(ev.x, ev.y, '#38e8ff', 3.6);
         this.spawnShockwave(ev.x, ev.y, '#38e8ff', 0.4, 2.5, 0.42);
         this.spawnSparks(ev.x, ev.y, '#38e8ff', 14);
         this.addCameraShake(0.16);
+      } else if (ev.type === 'tunnelEnter') {
+        this.tunnelFlash = 1.2;
+        this.triggerHitLight(ev.x, ev.y, ev.color, 3.2);
+        this.spawnShockwave(ev.x, ev.y, ev.color, 1.2, 0.25, 0.32);
+      } else if (ev.type === 'tunnelExit') {
+        this.tunnelFlash = 1.4;
+        this.cabinetPulse = 0.75;
+        this.alienExcite = 1.5;
+        this.alienSpin = Math.PI * 2;
+        this.triggerHitLight(ev.x, ev.y, ev.color, 3.8);
+        this.spawnShockwave(ev.x, ev.y, ev.color, 0.35, 2.3, 0.4);
+        this.spawnSparks(ev.x, ev.y, ev.color, 14);
+        this.addCameraShake(0.15);
       } else if (ev.type === 'nudge') {
         this.addCameraShake(0.18);
       }
@@ -1456,6 +1760,48 @@ export class PinballRenderer3D {
 
       this.turbineSpin = Math.max(1.2, this.turbineSpin - dt * 1.6);
       this.turbineMesh.rotation.y += dt * this.turbineSpin;
+
+      // Standing 3D Alien mascot: idle bob, excited jumps/waves, 360 spin, TILT head shake
+      this.alienExcite = Math.max(0, this.alienExcite - dt * 1.5);
+      const jumpY =
+        this.alienExcite > 0.05
+          ? Math.abs(Math.sin(this.elapsed * 14)) * 0.42 * this.alienExcite
+          : 0;
+      const idleBob = Math.sin(this.elapsed * 2.6) * 0.05;
+      this.alienGroup.position.y = 0.82 + idleBob + jumpY;
+
+      if (this.alienSpin > 0.01) {
+        const spinStep = Math.min(this.alienSpin, dt * 11);
+        this.alienGroup.rotation.y += spinStep;
+        this.alienSpin -= spinStep;
+      } else {
+        const targetRotY = this.alienTilted
+          ? Math.PI * 0.38 + Math.sin(this.elapsed * 22) * 0.35
+          : Math.PI * 0.38 + Math.sin(this.elapsed * 1.4) * 0.14;
+        this.alienGroup.rotation.y +=
+          (targetRotY - this.alienGroup.rotation.y) * Math.min(1, dt * 8);
+      }
+
+      const waveSpeed = 3.2 + this.alienExcite * 14;
+      const waveAmp = 0.25 + this.alienExcite * 0.95;
+      this.alienLeftArm.rotation.z = 0.55 + Math.sin(this.elapsed * waveSpeed) * waveAmp;
+      this.alienRightArm.rotation.z = -0.55 - Math.sin(this.elapsed * waveSpeed + 0.8) * waveAmp;
+      this.alienAntennaMat.color.setHex(this.alienTilted ? 0xff5e7e : 0x4bf1ac);
+      this.alienAntennaMat.emissive.setHex(this.alienTilted ? 0xff5e7e : 0x4bf1ac);
+      this.alienAntennaMat.emissiveIntensity = 0.7 + this.alienExcite * 1.3;
+
+      // Hovering UFO patrol + tractor beam pulse
+      this.ufoExcite = Math.max(0, this.ufoExcite - dt * 1.2);
+      this.ufoGroup.position.x = Math.sin(this.elapsed * (0.55 + this.ufoExcite * 1.2)) * 3.1;
+      this.ufoGroup.position.y = 2.45 + Math.sin(this.elapsed * 2.4) * 0.16;
+      this.ufoGroup.rotation.y += dt * (1.4 + this.ufoExcite * 5);
+      this.ufoGroup.rotation.z = Math.cos(this.elapsed * 0.55) * 0.14;
+      this.ufoBeamMat.opacity =
+        0.08 + this.ufoExcite * 0.22 + (0.5 + 0.5 * Math.sin(this.elapsed * 4)) * 0.04;
+
+      // Hyperspace Tunnel conduit pulse
+      if (this.tunnelFlash > 0) this.tunnelFlash = Math.max(0, this.tunnelFlash - dt * 2.2);
+      this.tunnelTubeMat.emissiveIntensity = 0.45 + this.tunnelFlash * 1.5;
     }
 
     // Pulse playfield guide chevrons
@@ -1492,7 +1838,9 @@ export class PinballRenderer3D {
         this.scene.add(mesh);
         this.ballMeshes.set(ball.id, mesh);
       }
-      mesh.position.set(ball.x, ball.radius, ball.y);
+      // Dip ball visibly into the subterranean glass conduit while inside the Hyperspace Tunnel
+      const ballY = ball.tunnelTimer > 0 ? -0.34 : ball.radius;
+      mesh.position.set(ball.x, ballY, ball.y);
 
       const speed = Math.hypot(ball.vx, ball.vy);
 

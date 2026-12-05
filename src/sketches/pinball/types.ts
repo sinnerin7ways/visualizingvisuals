@@ -63,6 +63,17 @@ export interface WormholeDef {
   color: string;
 }
 
+export interface TunnelDef {
+  id: string;
+  entry: Vec2;
+  exit: Vec2;
+  entryRadius: number;
+  ejectAngleRad: number;
+  ejectSpeed: number;
+  durationSec: number;
+  color: string;
+}
+
 export interface FlipperDef {
   id: 'left' | 'right';
   pivot: Vec2;
@@ -94,6 +105,9 @@ export interface BallState {
   /** Wormhole capture state */
   capturedTimer: number;
   wormholeCooldown: number;
+  /** Hyperspace tunnel transit state (0 = outside tunnel, >0 = remaining seconds) */
+  tunnelTimer: number;
+  tunnelCooldown: number;
   /** Tracks rollover cooldowns per lane id */
   rolloverCooldowns: Record<string, number>;
 }
@@ -121,6 +135,8 @@ export type PhysicsEvent =
   | { type: 'rollover'; id: string; x: number; y: number; color: string }
   | { type: 'wormholeCapture'; x: number; y: number; color: string }
   | { type: 'wormholeEject'; x: number; y: number; color: string }
+  | { type: 'tunnelEnter'; x: number; y: number; color: string }
+  | { type: 'tunnelExit'; x: number; y: number; color: string }
   | { type: 'wallHit'; x: number; y: number; speed: number }
   | { type: 'flipperHit'; id: 'left' | 'right'; x: number; y: number; speed: number }
   | { type: 'plungerLaunch'; power: number }

@@ -5,7 +5,7 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 <SketchLayout
   title="Visuals: Space Pinball"
   heading="Space Pinball"
-  message="Hold Space / Launch to shoot. Z / ← and / / → (or tap left/right) for flippers."
+  message="Hold anywhere (or Space) to launch. Tap left/right for flippers, top edge to nudge."
   pixelated={false}
   interactive={true}
 >
@@ -30,6 +30,7 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
       <button id="nudgeBtn" class="btn" type="button">Nudge</button>
       <button id="cameraBtn" class="btn" type="button">Cam: Angled</button>
       <button id="soundBtn" class="btn" type="button" aria-pressed="true">Sound: On</button>
+      <button id="fullscreenBtn" class="btn" type="button">Fullscreen</button>
       <button id="resetBtn" class="btn" type="button">New Game</button>
     </div>
 
@@ -98,6 +99,10 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 </div>
 
 <style>
+  :global(body.pinball-body-lock) {
+    overflow: hidden;
+  }
+
   :global(#canvas-container) {
     position: relative;
     aspect-ratio: 9 / 14;
@@ -105,6 +110,21 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
     min-height: 520px;
     max-height: 82vh;
     overflow: hidden;
+  }
+
+  :global(#canvas-container.pinball-stage--fullscreen) {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    min-height: 100dvh;
+    aspect-ratio: auto;
+    border-radius: 0;
+    border: none;
+    background: #06070b;
   }
 
   :global(#canvas-container canvas) {
@@ -118,6 +138,129 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
     inset: 0;
     pointer-events: none;
     overflow: hidden;
+  }
+
+  /* Floating Fullscreen toggle & Fullscreen Mini-HUD */
+  :global(.pinball-stage-bar) {
+    position: absolute;
+    top: max(10px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  :global(.pinball-fs-hud) {
+    display: none;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    background: rgba(11, 12, 15, 0.72);
+    border: 1px solid rgba(75, 241, 172, 0.28);
+    backdrop-filter: blur(6px);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  :global(#canvas-container.pinball-stage--fullscreen .pinball-fs-hud) {
+    display: inline-flex;
+  }
+
+  :global(.pinball-fs-hud__score) {
+    font-weight: 800;
+    font-size: 0.96rem;
+    color: #4bf1ac;
+  }
+
+  :global(.pinball-fs-hud__meta) {
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: #cfd3dc;
+  }
+
+  :global(.pinball-fs-btn) {
+    margin-left: auto;
+    pointer-events: auto;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(207, 211, 220, 0.24);
+    background: rgba(11, 12, 15, 0.68);
+    color: #f2f3f5;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+
+  :global(.pinball-fs-btn:hover) {
+    border-color: rgba(75, 241, 172, 0.6);
+    color: #4bf1ac;
+  }
+
+  /* Top-edge Nudge feedback bar */
+  :global(.pinball-nudge-flash) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, transparent, #38e8ff, #4bf1ac, transparent);
+    opacity: 0;
+  }
+
+  :global(.pinball-nudge-flash--active) {
+    animation: pinball-nudge-pulse 360ms ease-out;
+  }
+
+  /* On-canvas Hold-Anywhere Launch Prompt + Plunger Charge Meter */
+  :global(.pinball-launch-prompt) {
+    position: absolute;
+    left: 50%;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 12px;
+    background: rgba(11, 12, 15, 0.78);
+    border: 1px solid rgba(75, 241, 172, 0.5);
+    box-shadow: 0 0 22px rgba(75, 241, 172, 0.16);
+    opacity: 0;
+    transition: opacity 220ms ease;
+    white-space: nowrap;
+  }
+
+  :global(.pinball-launch-prompt--visible) {
+    opacity: 1;
+  }
+
+  :global(.pinball-launch-prompt__label) {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: #4bf1ac;
+  }
+
+  :global(.pinball-launch-prompt__track) {
+    width: 168px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+
+  :global(.pinball-launch-prompt__fill) {
+    width: 100%;
+    height: 100%;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, #4bf1ac, #38e8ff, #ff5e7e);
   }
 
   :global(.pinball-callout) {
@@ -144,17 +287,25 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 
   :global(.pinball-touch-hints) {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 14px;
+    inset: 0;
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    padding: 0 18px;
-    font-size: 0.72rem;
+    padding: 58px 18px 16px;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.1em;
-    color: rgba(242, 243, 245, 0.45);
+    color: rgba(242, 243, 245, 0.42);
     transition: opacity 400ms ease;
+  }
+
+  :global(.pinball-touch-hints__top) {
+    text-align: center;
+  }
+
+  :global(.pinball-touch-hints__bottom) {
+    display: flex;
+    justify-content: space-between;
   }
 
   :global(.pinball-touch-hints--hidden) {
@@ -272,7 +423,7 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
   .pinball-modal {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    z-index: 120;
     display: grid;
     place-items: center;
     padding: 1rem;
@@ -388,6 +539,15 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
     background: rgba(75, 241, 172, 0.16);
     border-color: rgba(75, 241, 172, 0.55);
     color: #4bf1ac;
+  }
+
+  @keyframes pinball-nudge-pulse {
+    0% {
+      opacity: 0.95;
+    }
+    100% {
+      opacity: 0;
+    }
   }
 
   @keyframes pinball-float {

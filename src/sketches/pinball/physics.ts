@@ -3,6 +3,7 @@ import {
   BUMPERS,
   DROP_TARGETS,
   FLIPPERS,
+  HYPERSPACE_TUNNEL,
   PLUNGER_CONFIG,
   ROLLOVERS,
   SLINGSHOTS,
@@ -28,6 +29,7 @@ const MAX_SPEED = 27.5;
 const SUBSTEPS = 8;
 const WORMHOLE_HOLD_SEC = 0.42;
 const WORMHOLE_COOLDOWN_SEC = 1.6;
+const TUNNEL_COOLDOWN_SEC = 1.8;
 const ROLLOVER_COOLDOWN_SEC = 0.55;
 
 interface ClosestPointResult {
@@ -88,6 +90,8 @@ export class PinballPhysics {
       radius: BALL_RADIUS,
       capturedTimer: 0,
       wormholeCooldown: 0,
+      tunnelTimer: 0,
+      tunnelCooldown: 0,
       rolloverCooldowns: {},
     };
     this.balls.push(ball);
@@ -104,6 +108,8 @@ export class PinballPhysics {
       radius: BALL_RADIUS,
       capturedTimer: 0,
       wormholeCooldown: WORMHOLE_COOLDOWN_SEC,
+      tunnelTimer: 0,
+      tunnelCooldown: TUNNEL_COOLDOWN_SEC,
       rolloverCooldowns: {},
     };
     this.balls.push(ball);
@@ -242,11 +248,45 @@ export class PinballPhysics {
       if (ball.wormholeCooldown > 0) {
         ball.wormholeCooldown = Math.max(0, ball.wormholeCooldown - subDt);
       }
+      if (ball.tunnelCooldown > 0) {
+        ball.tunnelCooldown = Math.max(0, ball.tunnelCooldown - subDt);
+      }
       for (const laneId of Object.keys(ball.rolloverCooldowns)) {
         ball.rolloverCooldowns[laneId] -= subDt;
         if (ball.rolloverCooldowns[laneId] <= 0) {
           delete ball.rolloverCooldowns[laneId];
         }
+      }
+
+      // Sub-surface Hyperspace Tunnel transit
+      if (ball.tunnelTimer > 0) {
+        ball.tunnelTimer -= subDt;
+        const progress = 1 - Math.max(0, ball.tunnelTimer) / HYPERSPACE_TUNNEL.durationSec;
+        const midX = 0.25;
+        const midY = -3.75;
+        const inv = 1 - progress;
+        // Smooth quadratic Bezier under the glass deck
+        ball.x = inv * inv * HYPERSPACE_TUNNEL.entry.x + 2 * inv * progress * midX + progress * progress * HYPERSPACE_TUNNEL.exit.x;
+        ball.y = inv * inv * HYPERSPACE_TUNNEL.entry.y + 2 * inv * progress * midY + progress * progress * HYPERSPACE_TUNNEL.exit.y;
+        ball.vx = 0;
+        ball.vy = 0;
+
+        if (ball.tunnelTimer <= 0) {
+          const jitter = (Math.random() - 0.5) * 0.2;
+          const a = HYPERSPACE_TUNNEL.ejectAngleRad + jitter;
+          ball.x = HYPERSPACE_TUNNEL.exit.x;
+          ball.y = HYPERSPACE_TUNNEL.exit.y;
+          ball.vx = Math.cos(a) * HYPERSPACE_TUNNEL.ejectSpeed;
+          ball.vy = Math.sin(a) * HYPERSPACE_TUNNEL.ejectSpeed;
+          ball.tunnelCooldown = TUNNEL_COOLDOWN_SEC;
+          events.push({
+            type: 'tunnelExit',
+            x: HYPERSPACE_TUNNEL.exit.x,
+            y: HYPERSPACE_TUNNEL.exit.y,
+            color: HYPERSPACE_TUNNEL.color,
+          });
+        }
+        continue;
       }
 
       // Wormhole capture hold
@@ -280,6 +320,24 @@ export class PinballPhysics {
       ball.vy += GRAVITY * subDt;
       ball.vx *= SUBSTEP_DRAG;
       ball.vy *= SUBSTEP_DRAG;
+
+      // Hyperspace Tunnel entry check
+      if (ball.tunnelCooldown <= 0) {
+        const tx = HYPERSPACE_TUNNEL.entry.x - ball.x;
+        const ty = HYPERSPACE_TUNNEL.entry.y - ball.y;
+        if (tx * tx + ty * ty < HYPERSPACE_TUNNEL.entryRadius * HYPERSPACE_TUNNEL.entryRadius) {
+          ball.tunnelTimer = HYPERSPACE_TUNNEL.durationSec;
+          ball.vx = 0;
+          ball.vy = 0;
+          events.push({
+            type: 'tunnelEnter',
+            x: HYPERSPACE_TUNNEL.entry.x,
+            y: HYPERSPACE_TUNNEL.entry.y,
+            color: HYPERSPACE_TUNNEL.color,
+          });
+          continue;
+        }
+      }
 
       // Wormhole gravitational pull & capture
       if (ball.wormholeCooldown <= 0) {
