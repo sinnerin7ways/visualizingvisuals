@@ -342,6 +342,8 @@ export class PinballRenderer3D {
   private shakeStrength = 0;
   private elapsed = 0;
   private reducedMotion = false;
+  private lastWidth = 0;
+  private lastHeight = 0;
 
   constructor(container: HTMLElement) {
     this.reducedMotion =
@@ -2005,6 +2007,13 @@ export class PinballRenderer3D {
       this.hitLight.intensity = this.hitLightIntensity;
     }
 
+    // Keep drawing buffer and camera aspect locked 1:1 to live canvas CSS size (fixes fullscreen warp)
+    const liveW = Math.round(this.renderer.domElement.clientWidth);
+    const liveH = Math.round(this.renderer.domElement.clientHeight);
+    if (liveW > 0 && liveH > 0 && (liveW !== this.lastWidth || liveH !== this.lastHeight)) {
+      this.resize(liveW, liveH);
+    }
+
     this.updateCamera(leadBall, dt);
     this.composer.render();
   }
@@ -2042,11 +2051,22 @@ export class PinballRenderer3D {
   }
 
   resize(width: number, height: number): void {
-    const w = Math.max(1, width);
-    const h = Math.max(1, height);
-    this.camera.aspect = w / h;
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    this.lastWidth = w;
+    this.lastHeight = h;
+
+    const aspect = w / h;
+    // Widen vertical FOV slightly on tall mobile fullscreen screens so the full cabinet stays framed
+    const baseFov = 42;
+    this.camera.fov = aspect < 0.62 ? Math.min(58, baseFov * (0.62 / aspect)) : baseFov;
+    this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(dpr);
     this.composer.setSize(w, h);
     this.bloomPass.setSize(w, h);
   }
