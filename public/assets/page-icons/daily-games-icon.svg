@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <g fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Calendar binding rings -->
+    <line x1="84" y1="26" x2="84" y2="66" />
+    <line x1="172" y1="26" x2="172" y2="66" />
+    <!-- Calendar frame -->
+    <rect x="34" y="48" width="188" height="176" rx="18" ry="18" />
+    <!-- Header divider -->
+    <line x1="34" y1="98" x2="222" y2="98" />
+  </g>
+  <!-- 3x2 daily puzzle tile grid -->
+  <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round">
+    <rect x="66" y="124" width="22" height="22" rx="4" />
+    <rect x="117" y="124" width="22" height="22" rx="4" fill="#ffffff" />
+    <rect x="168" y="124" width="22" height="22" rx="4" />
+    <rect x="66" y="172" width="22" height="22" rx="4" />
+    <rect x="117" y="172" width="22" height="22" rx="4" />
+    <rect x="168" y="172" width="22" height="22" rx="4" fill="#ffffff" />
+  </g>
+</svg>

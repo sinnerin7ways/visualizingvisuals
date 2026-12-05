@@ -1,0 +1,25 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import ProjectIconGrid from "../../../components/ProjectIconGrid.astro";
+import { dailyGames } from "../../../data/projects";
+
+const sortedDailyGames = [...dailyGames].sort((a, b) =>
+    a.title.localeCompare(b.title),
+);
+---
+
+<BaseLayout
+    title="Visuals: Daily Games"
+    description="Daily puzzle games with a fresh challenge every day."
+>
+    <h1 class="page-title">Daily Games</h1>
+    <section class="page-intro">
+        <p>Puzzled daily.</p>
+    </section>
+
+    {sortedDailyGames.length > 0 ? (
+        <ProjectIconGrid items={sortedDailyGames} />
+    ) : (
+        <p class="page-intro">First daily games coming soon.</p>
+    )}
+</BaseLayout>

@@ -1,0 +1,162 @@
+---
+import '../../../../styles/letters.css';
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Visuals: Letters"
+  description="Guess today's five-letter word in six tries."
+>
+  <h1 class="page-title">Letters</h1>
+  <section class="page-intro">
+    <p>Guess today's 5-letter word in six tries.</p>
+  </section>
+
+  <div id="letters-app" class="letters-shell">
+    <div id="letters-toast" class="letters-toast" role="status" aria-live="polite"></div>
+
+    <header class="letters-toolbar">
+      <div class="letters-meta">
+        <span id="letters-puzzle-meta">Loading…</span>
+        <span id="letters-source-badge" class="letters-badge" data-source="local">
+          Local Daily
+        </span>
+      </div>
+
+      <div class="letters-actions">
+        <button id="letters-mute-btn" class="letters-icon-btn" type="button" aria-pressed="true">
+          Sound: On
+        </button>
+        <button id="letters-stats-btn" class="letters-icon-btn" type="button">
+          Stats
+        </button>
+        <button id="letters-settings-btn" class="letters-icon-btn" type="button">
+          Options
+        </button>
+      </div>
+    </header>
+
+    <div
+      id="letters-board"
+      class="letters-board"
+      role="grid"
+      aria-label="Letters game board"
+    >
+    </div>
+
+    <div
+      id="letters-keyboard"
+      class="letters-keyboard"
+      role="group"
+      aria-label="On-screen keyboard"
+    >
+    </div>
+  </div>
+
+  <!-- Stats Modal -->
+  <div
+    id="letters-stats-modal"
+    class="letters-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="letters-stats-title"
+    hidden
+  >
+    <div class="letters-modal__card">
+      <div class="letters-modal__header">
+        <h2 id="letters-stats-title" class="letters-modal__title">Statistics</h2>
+        <button
+          type="button"
+          class="letters-modal__close"
+          data-close-modal
+          aria-label="Close statistics"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p id="letters-solution-reveal" class="letters-solution-reveal" hidden></p>
+
+      <div class="letters-stats-grid">
+        <div class="letters-stat-box">
+          <span id="letters-stat-played" class="letters-stat-val">0</span>
+          <span class="letters-stat-lbl">Played</span>
+        </div>
+        <div class="letters-stat-box">
+          <span id="letters-stat-winpct" class="letters-stat-val">0%</span>
+          <span class="letters-stat-lbl">Win %</span>
+        </div>
+        <div class="letters-stat-box">
+          <span id="letters-stat-streak" class="letters-stat-val">0</span>
+          <span class="letters-stat-lbl">Streak</span>
+        </div>
+        <div class="letters-stat-box">
+          <span id="letters-stat-maxstreak" class="letters-stat-val">0</span>
+          <span class="letters-stat-lbl">Max</span>
+        </div>
+      </div>
+
+      <h3 class="letters-section-label">Guess Distribution</h3>
+      <div id="letters-distribution" class="letters-distribution"></div>
+
+      <div class="letters-modal__footer">
+        <div class="letters-next-wrap">
+          <span class="letters-next-label">Next Puzzle</span>
+          <span id="letters-countdown" class="letters-countdown">--:--:--</span>
+        </div>
+        <button id="letters-share-btn" type="button" class="letters-share-btn" hidden>
+          Share Results
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Options Modal -->
+  <div
+    id="letters-settings-modal"
+    class="letters-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="letters-settings-title"
+    hidden
+  >
+    <div class="letters-modal__card">
+      <div class="letters-modal__header">
+        <h2 id="letters-settings-title" class="letters-modal__title">Options</h2>
+        <button
+          type="button"
+          class="letters-modal__close"
+          data-close-modal
+          aria-label="Close options"
+        >
+          ✕
+        </button>
+      </div>
+
+      <label class="letters-setting-row">
+        <span>
+          <span class="letters-setting-title">Hard Mode</span>
+          <span id="letters-hard-mode-note" class="letters-setting-desc">
+            Any revealed hints must be used in subsequent guesses.
+          </span>
+        </span>
+        <input id="letters-hard-mode" type="checkbox" class="letters-toggle" />
+      </label>
+
+      <label class="letters-setting-row">
+        <span>
+          <span class="letters-setting-title">High Contrast</span>
+          <span class="letters-setting-desc">
+            Uses cyan and coral highlights for improved color distinction.
+          </span>
+        </span>
+        <input id="letters-high-contrast" type="checkbox" class="letters-toggle" />
+      </label>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { mountLettersGame } from '../../../../games/letters/index';
+  void mountLettersGame();
+</script>

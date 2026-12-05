@@ -1,5 +1,11 @@
 ---
-import { games, homeLinks, piVisualizations, visualizations } from '../data/projects';
+import {
+  dailyGames,
+  games,
+  homeLinks,
+  piVisualizations,
+  visualizations,
+} from '../data/projects';
 
 interface Crumb {
   label: string;
@@ -10,6 +16,7 @@ const routeTitles = new Map<string, string>([
   ['/', 'Home'],
   ...homeLinks.map((item) => [item.href, item.title] as const),
   ...games.map((item) => [item.href, item.title] as const),
+  ...dailyGames.map((item) => [item.href, item.title] as const),
   ...visualizations.map((item) => [item.href, item.title] as const),
   ...piVisualizations.map((item) => [item.href, item.title] as const),
 ]);

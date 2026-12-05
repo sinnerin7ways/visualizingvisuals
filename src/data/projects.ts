@@ -29,9 +29,22 @@ export const homeLinks: ProjectLink[] = [
 
 export const games: ProjectLink[] = [
   {
+    title: 'Daily Games',
+    href: '/games/daily-games/',
+    icon: '/assets/page-icons/daily-games-icon.svg',
+  },
+  {
     title: 'Space Pinball',
     href: '/games/space-pinball/',
     icon: '/assets/canvas-icons/space-pinball-ico.svg',
+  },
+];
+
+export const dailyGames: ProjectLink[] = [
+  {
+    title: 'Letters',
+    href: '/games/daily-games/letters/',
+    icon: '/assets/canvas-icons/letters-ico.svg',
   },
 ];
 
