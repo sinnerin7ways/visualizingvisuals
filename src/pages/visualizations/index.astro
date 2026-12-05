@@ -2,6 +2,10 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ProjectIconGrid from "../../components/ProjectIconGrid.astro";
 import { visualizations } from "../../data/projects";
+
+const sortedVisualizations = [...visualizations].sort((a, b) =>
+  a.title.localeCompare(b.title)
+);
 ---
 
 <BaseLayout title="Visuals: Code Visuals">
@@ -10,5 +14,5 @@ import { visualizations } from "../../data/projects";
         <p>An assortment of ideas implemented in code.</p>
     </section>
 
-    <ProjectIconGrid items={visualizations} />
+    <ProjectIconGrid items={sortedVisualizations} />
 </BaseLayout>

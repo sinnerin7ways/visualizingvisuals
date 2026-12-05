@@ -65,18 +65,22 @@ textarea:focus-visible {
   }
 }
 
-/* 2. 3-Column Centered Header Layout */
+/* 2. 3-Column Centered Sticky Header Layout */
 .site-header {
   width: 100%;
   min-height: var(--header-height);
   padding: var(--space-3) var(--space-4);
-  background-color: var(--surface-1);
+  background-color: var(--surface-header);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-subtle);
   display: grid;
-  grid-template-columns: var(--tap-target) 1fr var(--tap-target);
+  grid-template-columns: 64px 1fr 64px;
   align-items: center;
   gap: var(--space-2);
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 200;
 }
 
 .site-header__title {
@@ -131,6 +135,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: flex-start;
   gap: min(6vw, 40px);
   padding: var(--space-3) var(--space-3) var(--space-4);
   width: 100%;
@@ -141,6 +146,7 @@ main {
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
+  width: clamp(92px, 20vw, 140px);
   min-width: var(--tap-target);
   min-height: var(--tap-target);
   transition: transform var(--ease-fast);
@@ -158,8 +164,11 @@ main {
 .project-link span {
   font-family: var(--font-display);
   font-size: clamp(1rem, 3.5vw, 1.25rem);
+  line-height: 1.25;
   opacity: 0.92;
   text-align: center;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 @media (hover: hover) {
@@ -285,7 +294,12 @@ main {
   display: block;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  background-color: var(--surface-0);
+  background-color: var(--surface-1);
+  touch-action: pan-y pinch-zoom !important;
+}
+
+.canvas-stage--interactive canvas {
+  touch-action: none !important;
 }
 
 .canvas-stage--pixelated canvas {

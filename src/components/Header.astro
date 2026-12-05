@@ -31,9 +31,18 @@ const currentPath = Astro.url.pathname;
             <img
                 src="/assets/favicon/vv-ico-white.png"
                 alt=""
-                width="44"
-                height="44"
+                width="38"
+                height="38"
             />
+            <svg
+                class="menu-caret"
+                viewBox="0 0 12 8"
+                width="10"
+                height="7"
+                aria-hidden="true"
+            >
+                <polygon points="1,1 11,1 6,7" fill="currentColor" />
+            </svg>
         </button>
 
         <div class="dropdown" id="site-dropdown" role="menu">
@@ -62,26 +71,38 @@ const currentPath = Astro.url.pathname;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: var(--tap-target);
-        height: var(--tap-target);
-        padding: 0;
+        gap: 6px;
+        min-width: var(--tap-target);
+        min-height: var(--tap-target);
+        padding: 0 4px;
+        color: var(--text-secondary);
         background: transparent;
         border: none;
         border-radius: var(--radius-md);
         cursor: pointer;
-        transition: transform var(--ease-fast);
+        transition: transform var(--ease-fast), color var(--ease-fast);
     }
 
     .menu-btn img {
-        width: 100%;
-        height: 100%;
+        width: 38px;
+        height: 38px;
         object-fit: contain;
         display: block;
     }
 
+    .menu-caret {
+        flex-shrink: 0;
+        transition: transform var(--ease-base);
+    }
+
+    .menu-btn[aria-expanded="true"] .menu-caret {
+        transform: rotate(180deg);
+    }
+
     @media (hover: hover) {
         .menu-btn:hover {
-            transform: scale(1.08);
+            transform: scale(1.06);
+            color: var(--text-primary);
         }
     }
 

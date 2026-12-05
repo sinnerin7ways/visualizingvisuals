@@ -1,25 +1,26 @@
 /* Design tokens for visualizingvisuals.com */
 :root {
-  /* Layered dark surfaces */
-  --surface-0: #000000;
-  --surface-1: #111111;
-  --surface-2: #1a1a1a;
-  --surface-3: #222222;
-  --surface-hover: #282828;
+  /* Layered dark surfaces (subtle near-black elevation steps) */
+  --surface-0: #0b0c0f;
+  --surface-1: #121317;
+  --surface-header: rgba(18, 19, 23, 0.9);
+  --surface-2: #181a20;
+  --surface-3: #1e2128;
+  --surface-hover: #262a33;
 
   /* Text */
-  --text-primary: #ffffff;
-  --text-secondary: #dddddd;
-  --text-muted: rgba(255, 255, 255, 0.72);
+  --text-primary: #f2f3f5;
+  --text-secondary: #cfd3dc;
+  --text-muted: rgba(207, 211, 220, 0.68);
 
   /* Borders & interactive overlays */
-  --border-subtle: #2e2e2e;
-  --border-default: #3d3d3d;
-  --border-strong: #777777;
-  --btn-bg: rgba(255, 255, 255, 0.22);
-  --btn-bg-hover: rgba(255, 255, 255, 0.32);
-  --btn-border: rgba(255, 255, 255, 0.18);
-  --focus-ring: rgba(255, 255, 255, 0.35);
+  --border-subtle: #20232b;
+  --border-default: #2d313c;
+  --border-strong: #52586a;
+  --btn-bg: #1e2128;
+  --btn-bg-hover: #272b35;
+  --btn-border: #303542;
+  --focus-ring: rgba(242, 243, 245, 0.35);
 
   /* Typography */
   --font-display: "Coming Soon", cursive;

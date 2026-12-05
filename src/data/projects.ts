@@ -28,6 +28,12 @@ export const homeLinks: ProjectLink[] = [
 
 export const visualizations: ProjectLink[] = [
   {
+    title: 'Procedural Wallpaper',
+    href: '/visualizations/procedural-wallpaper/',
+    icon: '/assets/canvas-icons/procedural-wallpaper-ico.png',
+    alt: 'Procedural Wallpaper',
+  },
+  {
     title: 'Time Tank',
     href: '/visualizations/time-tank/',
     icon: '/assets/canvas-icons/time-tank-ico.png',
