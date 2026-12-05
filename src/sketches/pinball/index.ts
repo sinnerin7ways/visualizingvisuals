@@ -160,6 +160,7 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
     if (fullscreenBtn) {
       fullscreenBtn.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
     }
+    renderer.setFullscreen(active);
     requestAnimationFrame(() => {
       renderer.resize(container.clientWidth, container.clientHeight);
     });

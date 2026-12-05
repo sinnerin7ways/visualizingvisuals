@@ -344,6 +344,7 @@ export class PinballRenderer3D {
   private reducedMotion = false;
   private lastWidth = 0;
   private lastHeight = 0;
+  private isFullscreen = false;
   private projVec = new THREE.Vector3();
 
   constructor(container: HTMLElement) {
@@ -491,6 +492,17 @@ export class PinballRenderer3D {
 
   setTilted(tilted: boolean): void {
     this.alienTilted = tilted;
+  }
+
+  setFullscreen(active: boolean): void {
+    this.isFullscreen = active;
+    if (this.lastWidth > 0 && this.lastHeight > 0) {
+      this.resize(this.lastWidth, this.lastHeight);
+    }
+  }
+
+  private isLandscapeFullscreen(): boolean {
+    return this.isFullscreen && this.camera.aspect > 1.15;
   }
 
   /** Projects a 2D table coordinate (x, y) into pixel coordinates inside the canvas. */
@@ -2020,17 +2032,37 @@ export class PinballRenderer3D {
   }
 
   private updateCamera(leadBall: { x: number; y: number } | null, dt: number): void {
-    if (this.cameraMode === 'top') {
-      this.cameraTargetPos.set(0, 23.2, 0.55);
-      this.cameraLookTarget.set(0, 0, 0.15);
-    } else if (this.cameraMode === 'follow' && leadBall) {
-      const clampedX = Math.max(-1.6, Math.min(1.6, leadBall.x * 0.35));
-      const clampedZ = Math.max(-2.5, Math.min(4.0, leadBall.y * 0.38));
-      this.cameraTargetPos.set(clampedX, 15.6, 10.6 + clampedZ * 0.65);
-      this.cameraLookTarget.set(clampedX * 0.5, -0.3, clampedZ * 0.55 + 0.5);
+    const landscape = this.isLandscapeFullscreen();
+    if (landscape) {
+      // Rotate 90° so the long table fills widescreen desktop monitors edge-to-edge
+      // (flippers on left, top arch + UFO on right, shooter lane along bottom)
+      this.camera.up.set(-1, 0, 0);
+      if (this.cameraMode === 'top') {
+        this.cameraTargetPos.set(-0.2, 16.4, -0.2);
+        this.cameraLookTarget.set(-0.2, 0, -0.2);
+      } else if (this.cameraMode === 'follow' && leadBall) {
+        const clampedX = Math.max(-1.4, Math.min(1.4, leadBall.x * 0.28));
+        const clampedZ = Math.max(-3.2, Math.min(3.2, leadBall.y * 0.35));
+        this.cameraTargetPos.set(clampedX + 0.3, 13.8, clampedZ * 0.55 + 3.2);
+        this.cameraLookTarget.set(clampedX * 0.5 - 0.2, -0.25, clampedZ * 0.45 - 0.2);
+      } else {
+        this.cameraTargetPos.set(0.35, 15.8, 4.2);
+        this.cameraLookTarget.set(-0.25, -0.3, -0.35);
+      }
     } else {
-      this.cameraTargetPos.set(0, 18.4, 12.2);
-      this.cameraLookTarget.set(0, -0.4, 0.7);
+      this.camera.up.set(0, 1, 0);
+      if (this.cameraMode === 'top') {
+        this.cameraTargetPos.set(0, 23.2, 0.55);
+        this.cameraLookTarget.set(0, 0, 0.15);
+      } else if (this.cameraMode === 'follow' && leadBall) {
+        const clampedX = Math.max(-1.6, Math.min(1.6, leadBall.x * 0.35));
+        const clampedZ = Math.max(-2.5, Math.min(4.0, leadBall.y * 0.38));
+        this.cameraTargetPos.set(clampedX, 15.6, 10.6 + clampedZ * 0.65);
+        this.cameraLookTarget.set(clampedX * 0.5, -0.3, clampedZ * 0.55 + 0.5);
+      } else {
+        this.cameraTargetPos.set(0, 18.4, 12.2);
+        this.cameraLookTarget.set(0, -0.4, 0.7);
+      }
     }
 
     const lerpRate = Math.min(1, dt * 6.5);
@@ -2058,9 +2090,14 @@ export class PinballRenderer3D {
     this.lastHeight = h;
 
     const aspect = w / h;
-    // Widen vertical FOV slightly on tall mobile fullscreen screens so the full cabinet stays framed
-    const baseFov = 42;
-    this.camera.fov = aspect < 0.62 ? Math.min(58, baseFov * (0.62 / aspect)) : baseFov;
+    if (this.isFullscreen && aspect > 1.15) {
+      // Landscape desktop fullscreen: scale FOV gently so the full 18-unit table fills the width
+      this.camera.fov = aspect < 1.55 ? Math.min(54, 44 * (1.55 / aspect)) : 44;
+    } else {
+      // Portrait / mobile: widen FOV slightly on tall screens so left/right rails stay framed
+      const baseFov = 42;
+      this.camera.fov = aspect < 0.62 ? Math.min(58, baseFov * (0.62 / aspect)) : baseFov;
+    }
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
 
