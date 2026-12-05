@@ -17,9 +17,9 @@
   --border-subtle: #20232b;
   --border-default: #2d313c;
   --border-strong: #52586a;
-  --btn-bg: #1e2128;
-  --btn-bg-hover: #272b35;
-  --btn-border: #303542;
+  --btn-bg: var(--surface-3);
+  --btn-bg-hover: var(--surface-hover);
+  --btn-border: var(--border-default);
   --focus-ring: rgba(242, 243, 245, 0.35);
 
   /* Typography */

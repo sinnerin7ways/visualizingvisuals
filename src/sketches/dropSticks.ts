@@ -1,13 +1,19 @@
 import p5 from 'p5';
-import { formatTimestamp, hexToRgb, type RgbTuple } from './utils';
+import {
+  bindSaveCanvas,
+  CANVAS_SURFACE_RGB,
+  getInputInt,
+  hexToRgb,
+  type RgbTuple,
+} from './utils';
 
 export function mountDropSticks(containerId: string): p5 | null {
   const container = document.getElementById(containerId);
   if (!container) return null;
 
   return new p5((p: p5) => {
-    let bgColor: RgbTuple = [30, 30, 30];
-    let fgColor: RgbTuple = [240, 240, 255];
+    let bgColor: RgbTuple = [...CANVAS_SURFACE_RGB];
+    let fgColor: RgbTuple = [242, 243, 245];
     let stickCount = 42;
 
     const redrawCanvas = (): void => {
@@ -30,15 +36,15 @@ export function mountDropSticks(containerId: string): p5 | null {
       p.createCanvas(1024, 1024);
       p.pixelDensity(1);
       p.noLoop();
-      redrawCanvas();
 
       const quantityInput = document.getElementById('quantity') as HTMLInputElement | null;
+      const quantityValue = document.getElementById('quantityValue');
       const bgInput = document.getElementById('bgColor') as HTMLInputElement | null;
       const fgInput = document.getElementById('fgColor') as HTMLInputElement | null;
-      const saveBtn = document.getElementById('savePNG') as HTMLButtonElement | null;
 
       const update = (): void => {
-        stickCount = parseInt(quantityInput?.value || '0', 10) || 0;
+        stickCount = getInputInt('quantity', 42);
+        if (quantityValue) quantityValue.textContent = String(stickCount);
         if (bgInput) bgColor = hexToRgb(bgInput.value);
         if (fgInput) fgColor = hexToRgb(fgInput.value);
         redrawCanvas();
@@ -47,10 +53,9 @@ export function mountDropSticks(containerId: string): p5 | null {
       quantityInput?.addEventListener('input', update);
       bgInput?.addEventListener('input', update);
       fgInput?.addEventListener('input', update);
+      bindSaveCanvas(p, 'savePNG', 'drop-sticks');
 
-      saveBtn?.addEventListener('click', () => {
-        p.saveCanvas(`drop-sticks${formatTimestamp()}`, 'png');
-      });
+      update();
     };
   }, container);
 }

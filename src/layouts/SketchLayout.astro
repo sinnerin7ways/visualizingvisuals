@@ -5,29 +5,46 @@ interface Props {
   title: string;
   heading: string;
   message: string;
+  description?: string;
   pixelated?: boolean;
 }
 
-const { title, heading, message, pixelated = true } = Astro.props;
+const {
+  title,
+  heading,
+  message,
+  description = message,
+  pixelated = true,
+} = Astro.props;
+
+const hasControls = Astro.slots.has('controls');
 ---
 
-<BaseLayout title={title}>
+<BaseLayout title={title} description={description}>
+  <a href="/visualizations/" class="back-link">&larr; Code Visuals</a>
   <h1 class="page-title">{heading}</h1>
   <section class="page-intro">
     <p id="message">{message}</p>
   </section>
 
   <div
-    id="canvas-container"
-    class:list={['canvas-stage', { 'canvas-stage--pixelated': pixelated }]}
+    class:list={[
+      'sketch-workspace',
+      { 'sketch-workspace--with-controls': hasControls },
+    ]}
   >
-  </div>
+    <div
+      id="canvas-container"
+      class:list={['canvas-stage', { 'canvas-stage--pixelated': pixelated }]}
+    >
+    </div>
 
-  {
-    Astro.slots.has('controls') && (
-      <div class="controls-panel" id="img-controls">
-        <slot name="controls" />
-      </div>
-    )
-  }
+    {
+      hasControls && (
+        <div class="controls-panel" id="img-controls">
+          <slot name="controls" />
+        </div>
+      )
+    }
+  </div>
 </BaseLayout>

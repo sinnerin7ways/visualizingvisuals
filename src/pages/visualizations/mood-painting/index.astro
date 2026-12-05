@@ -9,33 +9,50 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
   pixelated={false}
 >
   <Fragment slot="controls">
-    <button id="savePNG" class="btn" type="button">Save PNG</button>
-    <button id="paintFrame" class="btn" type="button">Paint</button>
+    <div class="controls-actions">
+      <button id="paintFrame" class="btn" type="button">Paint</button>
+      <button id="savePNG" class="btn" type="button">Save PNG</button>
+    </div>
 
-    <label for="goodbadSlider" class="control-label">
-      Overall, how good do you feel right now?
-    </label>
-    <input type="range" id="goodbadSlider" min="-5" max="5" value="0" />
+    <div class="control-group">
+      <label for="goodbadSlider" class="control-label">
+        Overall, how good do you feel right now?
+        <span id="goodbadValue" class="control-value">0</span>
+      </label>
+      <input type="range" id="goodbadSlider" min="-5" max="5" value="0" />
+    </div>
 
-    <label for="happysadSlider" class="control-label">
-      How happy are you right now?
-    </label>
-    <input type="range" id="happysadSlider" min="-5" max="5" value="0" />
+    <div class="control-group">
+      <label for="happysadSlider" class="control-label">
+        How happy are you right now?
+        <span id="happysadValue" class="control-value">0</span>
+      </label>
+      <input type="range" id="happysadSlider" min="-5" max="5" value="0" />
+    </div>
 
-    <label for="energySlider" class="control-label">
-      How energized are you right now?
-    </label>
-    <input type="range" id="energySlider" min="-5" max="5" value="0" />
+    <div class="control-group">
+      <label for="energySlider" class="control-label">
+        How energized are you right now?
+        <span id="energyValue" class="control-value">0</span>
+      </label>
+      <input type="range" id="energySlider" min="-5" max="5" value="0" />
+    </div>
 
-    <label for="calmSlider" class="control-label">
-      How relaxed are you right now?
-    </label>
-    <input type="range" id="calmSlider" min="-5" max="5" value="0" />
+    <div class="control-group">
+      <label for="calmSlider" class="control-label">
+        How relaxed are you right now?
+        <span id="calmValue" class="control-value">0</span>
+      </label>
+      <input type="range" id="calmSlider" min="-5" max="5" value="0" />
+    </div>
 
-    <label for="anxietySlider" class="control-label">
-      How anxious are you right now?
-    </label>
-    <input type="range" id="anxietySlider" min="-5" max="5" value="0" />
+    <div class="control-group">
+      <label for="anxietySlider" class="control-label">
+        How anxious are you right now?
+        <span id="anxietyValue" class="control-value">0</span>
+      </label>
+      <input type="range" id="anxietySlider" min="-5" max="5" value="0" />
+    </div>
   </Fragment>
 </SketchLayout>
 

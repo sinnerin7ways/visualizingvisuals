@@ -9,18 +9,24 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
   pixelated={true}
 >
   <Fragment slot="controls">
-    <button class="btn" id="savePNG" type="button">Save PNG</button>
-    <button class="btn" id="actionButt" type="button">Start</button>
+    <div class="controls-actions">
+      <button class="btn" id="actionButt" type="button">Start</button>
+      <button class="btn" id="savePNG" type="button">Save PNG</button>
+    </div>
 
-    <label for="quantitySlider" class="control-label">
-      Bug Quantity: <span id="quantityValue">1</span>
-    </label>
-    <input type="range" id="quantitySlider" min="1" max="6" value="1" />
+    <div class="control-group">
+      <label for="quantitySlider" class="control-label">
+        Bug Quantity: <span id="quantityValue" class="control-value">1</span>
+      </label>
+      <input type="range" id="quantitySlider" min="1" max="6" value="1" />
+    </div>
 
-    <label for="distanceSlider" class="control-label">
-      Distance: <span id="distanceValue">100</span>
-    </label>
-    <input type="range" id="distanceSlider" min="1" max="6" value="1" />
+    <div class="control-group">
+      <label for="distanceSlider" class="control-label">
+        Distance: <span id="distanceValue" class="control-value">100</span>
+      </label>
+      <input type="range" id="distanceSlider" min="1" max="6" value="1" />
+    </div>
   </Fragment>
 </SketchLayout>
 

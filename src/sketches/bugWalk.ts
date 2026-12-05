@@ -1,10 +1,9 @@
 import p5 from 'p5';
-import { formatTimestamp, type RgbTuple } from './utils';
+import { bindSaveCanvas, CANVAS_SURFACE_HEX, getInputInt } from './utils';
 
 const CANVAS_SIZE = 512;
 const PATH_WIDTH = 3;
 const TURN_CHANCE = 0.05;
-const BG_COLOR: RgbTuple = [25, 25, 25];
 
 export function mountBugWalk(containerId: string): p5 | null {
   const container = document.getElementById(containerId);
@@ -61,11 +60,7 @@ export function mountBugWalk(containerId: string): p5 | null {
       }
 
       show(): void {
-        p.colorMode(p.HSB, 360, 100, 100);
         p.stroke(this.hue, 85, 100, 1.0);
-        p.strokeWeight(PATH_WIDTH);
-        p.strokeCap(p.ROUND);
-        p.strokeJoin(p.ROUND);
         p.line(this.prevX, this.prevY, this.x, this.y);
       }
     }
@@ -80,24 +75,23 @@ export function mountBugWalk(containerId: string): p5 | null {
     const quantityValue = document.getElementById('quantityValue');
     const distanceValue = document.getElementById('distanceValue');
     const actionBtn = document.getElementById('actionButt') as HTMLButtonElement | null;
-    const saveBtn = document.getElementById('savePNG') as HTMLButtonElement | null;
 
     const syncLabels = (): void => {
-      if (quantityValue && quantitySlider) {
-        quantityValue.textContent = quantitySlider.value;
+      if (quantityValue) {
+        quantityValue.textContent = String(getInputInt('quantitySlider', 1));
       }
-      if (distanceValue && distanceSlider) {
-        distanceValue.textContent = String(parseInt(distanceSlider.value, 10) * 100);
+      if (distanceValue) {
+        distanceValue.textContent = String(getInputInt('distanceSlider', 1) * 100);
       }
     };
 
     const resetSimulation = (): void => {
       bugs = [];
-      p.background(BG_COLOR[0], BG_COLOR[1], BG_COLOR[2]);
+      p.background(CANVAS_SURFACE_HEX);
       totalSteps = 0;
 
-      const qty = parseInt(quantitySlider?.value || '1', 10);
-      const dist = parseInt(distanceSlider?.value || '1', 10);
+      const qty = getInputInt('quantitySlider', 1);
+      const dist = getInputInt('distanceSlider', 1);
       maxSteps = dist * 100;
 
       for (let i = 0; i < qty; i++) {
@@ -117,7 +111,10 @@ export function mountBugWalk(containerId: string): p5 | null {
       p.pixelDensity(1);
       p.noSmooth();
       p.colorMode(p.HSB, 360, 100, 100);
-      p.background(BG_COLOR[0], BG_COLOR[1], BG_COLOR[2]);
+      p.strokeWeight(PATH_WIDTH);
+      p.strokeCap(p.ROUND);
+      p.strokeJoin(p.ROUND);
+      p.background(CANVAS_SURFACE_HEX);
       syncLabels();
       resetSimulation();
       p.noLoop();
@@ -130,9 +127,7 @@ export function mountBugWalk(containerId: string): p5 | null {
         actionBtn.textContent = 'Reset';
       });
 
-      saveBtn?.addEventListener('click', () => {
-        p.saveCanvas(`bug-walk${formatTimestamp()}`, 'png');
-      });
+      bindSaveCanvas(p, 'savePNG', 'bug-walk');
     };
 
     p.draw = () => {

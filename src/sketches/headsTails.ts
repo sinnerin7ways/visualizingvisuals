@@ -1,4 +1,5 @@
 import p5 from 'p5';
+import { CANVAS_SURFACE_HEX } from './utils';
 
 type CoinOutcome = 'none' | 'heads' | 'tails';
 
@@ -37,7 +38,7 @@ export function mountHeadsTails(containerId: string): p5 | null {
         if (btn) btn.textContent = 'Reset';
       } else {
         outcome = 'none';
-        if (btn) btn.textContent = 'Flip Coin';
+        if (btn) btn.textContent = 'Flip';
       }
       p.redraw();
     };
@@ -57,7 +58,7 @@ export function mountHeadsTails(containerId: string): p5 | null {
     };
 
     p.draw = () => {
-      p.background(0);
+      p.background(CANVAS_SURFACE_HEX);
       drawCoin();
     };
   }, container);

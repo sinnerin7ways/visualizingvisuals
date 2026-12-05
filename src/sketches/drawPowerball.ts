@@ -1,10 +1,10 @@
 import p5 from 'p5';
-import type { RgbTuple } from './utils';
+import { CANVAS_SURFACE_RGB, type RgbTuple } from './utils';
 
 const CANVAS_SIZE = 1024;
 const BALL_DIAMETER = Math.floor(CANVAS_SIZE * 0.1953125);
 const FONT_SIZE = Math.floor(CANVAS_SIZE * 0.08545);
-const BG_COLOR: RgbTuple = [50, 50, 50];
+const BG_COLOR: RgbTuple = CANVAS_SURFACE_RGB;
 const STROKE_COLOR: RgbTuple = [0, 0, 0];
 const WHITE_FILL: RgbTuple = [255, 251, 237];
 const RED_FILL: RgbTuple = [255, 70, 33];

@@ -1,5 +1,5 @@
 import p5 from 'p5';
-import { formatTimestamp, type RgbTuple } from './utils';
+import { bindSaveCanvas, debounce, getInputInt, type RgbTuple } from './utils';
 
 const CANVAS_SIZE = 2048;
 const LAND_COLOR: RgbTuple = [68, 135, 28];
@@ -16,19 +16,31 @@ export function mountPerlinMap(containerId: string): p5 | null {
     let featureSize = 5;
     let noiseInc = 0.005 / featureSize;
 
-    const getVal = (id: string, fallback: number): number => {
-      const el = document.getElementById(id) as HTMLInputElement | null;
-      const parsed = parseInt(el?.value || '', 10);
-      return Number.isNaN(parsed) ? fallback : parsed;
+    const depthValue = document.getElementById('depthValue');
+    const persistValue = document.getElementById('persistValue');
+    const seaLevelValue = document.getElementById('seaLevelValue');
+    const sizeValue = document.getElementById('sizeValue');
+
+    const syncParameters = (): void => {
+      octaves = getInputInt('depthSlider', 4);
+      persistence = getInputInt('persistSlider', 5) / 10;
+      seaThreshold = getInputInt('seaLevelSlider', 5) / 10;
+      featureSize = getInputInt('sizeSlider', 5);
+      noiseInc = 0.005 / featureSize;
+
+      if (depthValue) depthValue.textContent = String(octaves);
+      if (persistValue) persistValue.textContent = persistence.toFixed(1);
+      if (seaLevelValue) seaLevelValue.textContent = seaThreshold.toFixed(1);
+      if (sizeValue) sizeValue.textContent = String(featureSize);
     };
 
-    const updateParameters = (): void => {
-      octaves = getVal('depthSlider', 4);
-      persistence = getVal('persistSlider', 5) / 10;
-      seaThreshold = getVal('seaLevelSlider', 5) / 10;
-      featureSize = getVal('sizeSlider', 5);
-      noiseInc = 0.005 / featureSize;
+    const scheduleRedraw = debounce(() => {
       p.redraw();
+    }, 150);
+
+    const handleInput = (): void => {
+      syncParameters();
+      scheduleRedraw();
     };
 
     p.setup = () => {
@@ -38,17 +50,16 @@ export function mountPerlinMap(containerId: string): p5 | null {
 
       const sliderIds = ['depthSlider', 'persistSlider', 'seaLevelSlider', 'sizeSlider'];
       sliderIds.forEach((id) => {
-        document.getElementById(id)?.addEventListener('input', updateParameters);
+        document.getElementById(id)?.addEventListener('input', handleInput);
       });
 
-      document.getElementById('savePNG')?.addEventListener('click', () => {
-        p.saveCanvas(`perlin-map${formatTimestamp()}`, 'png');
-      });
+      bindSaveCanvas(p, 'savePNG', 'perlin-map');
       document.getElementById('paintFrame')?.addEventListener('click', () => {
         p.redraw();
       });
 
-      updateParameters();
+      syncParameters();
+      p.redraw();
     };
 
     p.draw = () => {
@@ -56,23 +67,24 @@ export function mountPerlinMap(containerId: string): p5 | null {
       p.noiseDetail(octaves, persistence);
       p.loadPixels();
 
-      for (let y = 0; y < p.height; y++) {
-        for (let x = 0; x < p.width; x++) {
-          const n = p.noise(x * noiseInc, y * noiseInc);
+      const pixels = p.pixels;
+      const w = p.width;
+      const h = p.height;
+
+      for (let y = 0; y < h; y++) {
+        const yOff = y * noiseInc;
+        const rowOffset = y * w;
+        for (let x = 0; x < w; x++) {
+          const n = p.noise(x * noiseInc, yOff);
           const col = n < seaThreshold ? SEA_COLOR : LAND_COLOR;
-          const i = (x + y * p.width) * 4;
+          const level = Math.floor(n * 10) * 0.1;
+          const shade = Math.abs(n - level) < 0.005 ? 0.95 : 1;
+          const i = (x + rowOffset) * 4;
 
-          p.pixels[i] = col[0];
-          p.pixels[i + 1] = col[1];
-          p.pixels[i + 2] = col[2];
-          p.pixels[i + 3] = 255;
-
-          const level = Math.floor(n / 0.1) * 0.1;
-          if (Math.abs(n - level) < 0.005) {
-            p.pixels[i] *= 0.95;
-            p.pixels[i + 1] *= 0.95;
-            p.pixels[i + 2] *= 0.95;
-          }
+          pixels[i] = col[0] * shade;
+          pixels[i + 1] = col[1] * shade;
+          pixels[i + 2] = col[2] * shade;
+          pixels[i + 3] = 255;
         }
       }
 

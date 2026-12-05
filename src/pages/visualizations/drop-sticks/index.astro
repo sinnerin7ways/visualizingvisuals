@@ -9,16 +9,26 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
   pixelated={false}
 >
   <Fragment slot="controls">
-    <button id="savePNG" class="btn" type="button">Save PNG</button>
+    <div class="controls-actions">
+      <button id="savePNG" class="btn" type="button">Save PNG</button>
+    </div>
 
-    <label for="quantity" class="control-label">Quantity:</label>
-    <input id="quantity" type="range" min="1" max="100" value="5" />
+    <div class="control-group">
+      <label for="quantity" class="control-label">
+        Quantity: <span id="quantityValue" class="control-value">42</span>
+      </label>
+      <input id="quantity" type="range" min="1" max="100" value="42" />
+    </div>
 
-    <label for="bgColor" class="control-label">Background Color:</label>
-    <input id="bgColor" type="color" value="#000000" />
+    <div class="control-group">
+      <label for="bgColor" class="control-label">Background Color:</label>
+      <input id="bgColor" type="color" value="#121317" />
+    </div>
 
-    <label for="fgColor" class="control-label">Stick Color:</label>
-    <input id="fgColor" type="color" value="#ffffff" />
+    <div class="control-group">
+      <label for="fgColor" class="control-label">Stick Color:</label>
+      <input id="fgColor" type="color" value="#f2f3f5" />
+    </div>
   </Fragment>
 </SketchLayout>
 

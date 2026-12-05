@@ -1,79 +1,94 @@
 ---
-import SketchLayout from '../../../layouts/SketchLayout.astro';
+import SketchLayout from "../../../layouts/SketchLayout.astro";
 ---
 
 <SketchLayout
-  title="Visuals: Procedural Wallpaper"
-  heading="Procedural Wallpaper"
-  message="Seed-driven generative wallpaper."
-  pixelated={false}
+    title="Visuals: Procedural Wallpaper"
+    heading="Procedural Wallpaper"
+    message="Seed-driven generative wallpaper."
+    pixelated={false}
 >
-  <Fragment slot="controls">
-    <fieldset class="aspect-group">
-      <legend class="control-label">Aspect Ratio:</legend>
-      <div class="aspect-options">
-        <label class="aspect-option">
-          <input type="radio" name="aspectRatio" value="square" checked />
-          <span>Square</span>
-        </label>
-        <label class="aspect-option">
-          <input type="radio" name="aspectRatio" value="9:16" />
-          <span>9:16</span>
-        </label>
-        <label class="aspect-option">
-          <input type="radio" name="aspectRatio" value="16:9" />
-          <span>16:9</span>
-        </label>
-      </div>
-    </fieldset>
+    <Fragment slot="controls">
+        <div class="controls-actions">
+            <button id="randomizeBtn" class="btn" type="button">
+                Randomize
+            </button>
+            <button id="savePNG" class="btn" type="button">
+                Save PNG
+            </button>
+        </div>
 
-    <label for="seedInput" class="control-label">Seed:</label>
-    <input
-      type="text"
-      id="seedInput"
-      placeholder="Enter a seed..."
-      autocomplete="off"
-    />
+        <fieldset class="aspect-group">
+            <legend class="control-label">Aspect Ratio:</legend>
+            <div class="aspect-options">
+                <label class="aspect-option">
+                    <input
+                        type="radio"
+                        name="aspectRatio"
+                        value="square"
+                        checked
+                    />
+                    <span>Square</span>
+                </label>
+                <label class="aspect-option">
+                    <input type="radio" name="aspectRatio" value="9:16" />
+                    <span>9:16</span>
+                </label>
+                <label class="aspect-option">
+                    <input type="radio" name="aspectRatio" value="16:9" />
+                    <span>16:9</span>
+                </label>
+            </div>
+        </fieldset>
 
-    <button id="randomizeBtn" class="btn" type="button">Randomize</button>
-    <button id="savePNG" class="btn" type="button">Save PNG</button>
-  </Fragment>
+        <div class="control-group">
+            <label for="seedInput" class="control-label">
+                Seed:
+            </label>
+            <input
+                type="text"
+                id="seedInput"
+                placeholder="Enter a seed..."
+                autocomplete="off"
+            />
+        </div>
+    </Fragment>
 </SketchLayout>
 
 <style>
-  .aspect-group {
-    border: none;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-  }
+    .aspect-group {
+        border: none;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2);
+    }
 
-  .aspect-options {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-4);
-  }
+    .aspect-options {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--space-4);
+    }
 
-  .aspect-option {
-    min-height: var(--tap-target);
-    cursor: pointer;
-  }
+    .aspect-option {
+        min-height: var(--tap-target);
+        cursor: pointer;
+    }
 
-  :global(#canvas-container[data-aspect='9:16']),
-  :global(#canvas-container[data-aspect='9:16'] canvas) {
-    max-width: 320px;
-  }
+    :global(#canvas-container[data-aspect="9:16"]),
+    :global(#canvas-container[data-aspect="9:16"] canvas) {
+        max-width: 320px;
+    }
 
-  :global(#canvas-container[data-aspect='16:9']),
-  :global(#canvas-container[data-aspect='16:9'] canvas) {
-    max-width: 720px;
-  }
+    :global(#canvas-container[data-aspect="16:9"]),
+    :global(#canvas-container[data-aspect="16:9"] canvas) {
+        max-width: 720px;
+    }
 </style>
 
 <script>
-  import { mountProceduralWallpaper } from '../../../sketches/proceduralWallpaper';
-  mountProceduralWallpaper('canvas-container');
+    import { mountProceduralWallpaper } from "../../../sketches/proceduralWallpaper";
+    mountProceduralWallpaper("canvas-container");
 </script>

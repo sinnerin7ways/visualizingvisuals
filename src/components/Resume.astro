@@ -32,7 +32,7 @@ const experience: ExperienceItem[] = [
     role: 'Independent, Visualizing Visuals',
     dates: '2022 – Present',
     summary:
-      'Designed, coded, and deployed visualizingvisuals.com with Astro, TypeScript, Vite, and automated GitHub Actions. Built 8 interactive p5.js visualizations with mobile-first layouts, live parameter controls, and PNG exports, alongside original paintings, video work, and a digital storefront.',
+      'Designed, coded, and deployed visualizingvisuals.com with Astro, TypeScript, Vite, and automated GitHub Actions. Built 9 interactive p5.js visualizations with mobile-first layouts, live parameter controls, and PNG exports, alongside original paintings, video work, and a digital storefront.',
   },
   {
     role: 'Delivery Driver, DoorDash',
@@ -165,7 +165,6 @@ const experience: ExperienceItem[] = [
   }
 
   .resume-name {
-    font-family: var(--font-display);
     font-size: clamp(1.5rem, 4.5vw, 2rem);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -187,7 +186,6 @@ const experience: ExperienceItem[] = [
   }
 
   .resume-section h3 {
-    font-family: var(--font-display);
     font-size: var(--text-lg);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -228,8 +226,8 @@ const experience: ExperienceItem[] = [
     gap: var(--space-1);
   }
 
-  .resume-subhead {
-    color: var(--text-primary) !important;
+  .resume-section .resume-subhead {
+    color: var(--text-primary);
     font-style: italic;
     letter-spacing: 0.03em;
     font-size: 0.95rem;

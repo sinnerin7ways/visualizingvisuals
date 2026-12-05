@@ -1,44 +1,50 @@
 ---
-import SketchLayout from "../../../layouts/SketchLayout.astro";
+import SketchLayout from '../../../layouts/SketchLayout.astro';
 ---
 
 <SketchLayout
-    title="Visuals: Perlin Map"
-    heading="Perlin Map"
-    message="I dabble in cartography."
-    pixelated={false}
+  title="Visuals: Perlin Map"
+  heading="Perlin Map"
+  message="I dabble in cartography."
+  pixelated={false}
 >
-    <Fragment slot="controls">
-        <button id="savePNG" class="btn" type="button">
-            Save PNG
-        </button>
-        <button id="paintFrame" class="btn" type="button">
-            Paint
-        </button>
+  <Fragment slot="controls">
+    <div class="controls-actions">
+      <button id="paintFrame" class="btn" type="button">Paint</button>
+      <button id="savePNG" class="btn" type="button">Save PNG</button>
+    </div>
 
-        <label for="depthSlider" class="control-label">
-            Octaves:
-        </label>
-        <input type="range" id="depthSlider" min="1" max="8" value="4" />
+    <div class="control-group">
+      <label for="depthSlider" class="control-label">
+        Octaves: <span id="depthValue" class="control-value">4</span>
+      </label>
+      <input type="range" id="depthSlider" min="1" max="8" value="4" />
+    </div>
 
-        <label for="persistSlider" class="control-label">
-            Persistence:
-        </label>
-        <input type="range" id="persistSlider" min="1" max="9" value="5" />
+    <div class="control-group">
+      <label for="persistSlider" class="control-label">
+        Persistence: <span id="persistValue" class="control-value">0.5</span>
+      </label>
+      <input type="range" id="persistSlider" min="1" max="9" value="5" />
+    </div>
 
-        <label for="seaLevelSlider" class="control-label">
-            Sea Level:
-        </label>
-        <input type="range" id="seaLevelSlider" min="0" max="10" value="5" />
+    <div class="control-group">
+      <label for="seaLevelSlider" class="control-label">
+        Sea Level: <span id="seaLevelValue" class="control-value">0.5</span>
+      </label>
+      <input type="range" id="seaLevelSlider" min="0" max="10" value="5" />
+    </div>
 
-        <label for="sizeSlider" class="control-label">
-            Feature Size:
-        </label>
-        <input type="range" id="sizeSlider" min="1" max="10" value="5" />
-    </Fragment>
+    <div class="control-group">
+      <label for="sizeSlider" class="control-label">
+        Feature Size: <span id="sizeValue" class="control-value">5</span>
+      </label>
+      <input type="range" id="sizeSlider" min="1" max="10" value="5" />
+    </div>
+  </Fragment>
 </SketchLayout>
 
 <script>
-    import { mountPerlinMap } from "../../../sketches/perlinMap";
-    mountPerlinMap("canvas-container");
+  import { mountPerlinMap } from '../../../sketches/perlinMap';
+  mountPerlinMap('canvas-container');
 </script>

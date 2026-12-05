@@ -1,5 +1,5 @@
 import p5 from 'p5';
-import { formatTimestamp, type RgbTuple } from './utils';
+import { bindSaveCanvas, getInputInt, type RgbTuple } from './utils';
 
 type MoodShape = 'circle' | 'square' | 'triangle';
 type Palette = [RgbTuple, RgbTuple, RgbTuple];
@@ -42,6 +42,14 @@ const NEUTRAL_SHAPE_COUNT = 7;
 const CRAZY_SHAPE_COUNT = 10;
 const INSANE_SHAPE_COUNT = 15;
 
+const SLIDER_MAPPINGS: readonly [string, string][] = [
+  ['goodbadSlider', 'goodbadValue'],
+  ['happysadSlider', 'happysadValue'],
+  ['energySlider', 'energyValue'],
+  ['calmSlider', 'calmValue'],
+  ['anxietySlider', 'anxietyValue'],
+];
+
 export function mountMoodPainting(containerId: string): p5 | null {
   const container = document.getElementById(containerId);
   if (!container) return null;
@@ -55,17 +63,20 @@ export function mountMoodPainting(containerId: string): p5 | null {
     let sadGray = false;
     let shapeCount = 5;
 
-    const getSliderVal = (id: string): number => {
-      const el = document.getElementById(id) as HTMLInputElement | null;
-      return parseInt(el?.value || '0', 10) || 0;
+    const syncLabels = (): void => {
+      for (const [sliderId, valueId] of SLIDER_MAPPINGS) {
+        const el = document.getElementById(valueId);
+        if (el) el.textContent = String(getInputInt(sliderId, 0));
+      }
     };
 
     const updateParameters = (): void => {
-      const goodbadVal = getSliderVal('goodbadSlider');
-      const happysadVal = getSliderVal('happysadSlider');
-      const energyVal = getSliderVal('energySlider');
-      const calmVal = getSliderVal('calmSlider');
-      const anxietyVal = getSliderVal('anxietySlider');
+      syncLabels();
+      const goodbadVal = getInputInt('goodbadSlider', 0);
+      const happysadVal = getInputInt('happysadSlider', 0);
+      const energyVal = getInputInt('energySlider', 0);
+      const calmVal = getInputInt('calmSlider', 0);
+      const anxietyVal = getInputInt('anxietySlider', 0);
 
       if (goodbadVal === -5) {
         [bgColor, strokeColor, fillColor] = TERRIBLE_COLORS;
@@ -141,24 +152,16 @@ export function mountMoodPainting(containerId: string): p5 | null {
       p.pixelDensity(1);
       p.noLoop();
 
-      const sliderIds = [
-        'goodbadSlider',
-        'happysadSlider',
-        'energySlider',
-        'calmSlider',
-        'anxietySlider',
-      ];
-      sliderIds.forEach((id) => {
-        document.getElementById(id)?.addEventListener('input', updateParameters);
-      });
+      for (const [sliderId] of SLIDER_MAPPINGS) {
+        document.getElementById(sliderId)?.addEventListener('input', updateParameters);
+      }
 
-      document.getElementById('savePNG')?.addEventListener('click', () => {
-        p.saveCanvas(`mood-painting${formatTimestamp()}`, 'png');
-      });
+      bindSaveCanvas(p, 'savePNG', 'mood-painting');
       document.getElementById('paintFrame')?.addEventListener('click', () => {
         p.redraw();
       });
 
+      syncLabels();
       p.redraw();
     };
 

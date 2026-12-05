@@ -1,5 +1,5 @@
 import p5 from 'p5';
-import { formatTimestamp, type RgbTuple } from './utils';
+import { bindSaveCanvas, type RgbTuple } from './utils';
 
 interface TinyBubble {
   x: number;
@@ -56,64 +56,68 @@ export function mountTimeTank(
     let lastMonth = -1;
     let lastDay = -1;
 
-    const distance = (x1: number, y1: number, x2: number, y2: number): number =>
-      Math.hypot(x1 - x2, y1 - y2);
-
-    const resetBigBubbles = (monthCount: number): void => {
-      bigBubbles = Array.from({ length: monthCount }, () => ({
-        x: p.random(0, CANVAS_SIZE - bigBubbleImg.width),
+    const createFloatingBubbles = (
+      count: number,
+      spriteWidth: number,
+      minSpeed: number,
+      maxSpeed: number
+    ): FloatingBubble[] =>
+      Array.from({ length: count }, () => ({
+        x: p.random(0, CANVAS_SIZE - spriteWidth),
         y: CANVAS_SIZE + p.random(20, 100),
         vx: 0,
         vy: 0,
-        speed: p.random(0.15, 0.28),
+        speed: p.random(minSpeed, maxSpeed),
       }));
-    };
 
-    const resetRegBubbles = (dayCount: number): void => {
-      regBubbles = Array.from({ length: dayCount }, () => ({
-        x: p.random(0, CANVAS_SIZE - regBubbleImg.width),
-        y: CANVAS_SIZE + p.random(20, 100),
-        vx: 0,
-        vy: 0,
-        speed: p.random(0.35, 0.55),
-      }));
+    const applyRepulsion = (
+      b: FloatingBubble,
+      neighbors: FloatingBubble[],
+      radius: number,
+      minDist: number
+    ): void => {
+      for (let i = 0; i < neighbors.length; i++) {
+        const o = neighbors[i];
+        if (o === b) continue;
+        const d = Math.hypot(
+          b.x + radius - (o.x + radius),
+          b.y + radius - (o.y + radius)
+        );
+        if (d < minDist && d > 0.1) {
+          const force = (minDist - d) * 0.05;
+          b.vx += ((b.x - o.x) / d) * force;
+          b.vy += ((b.y - o.y) / d) * force;
+        }
+      }
     };
 
     const updateBubbles = (
       bubbles: FloatingBubble[],
       size: number,
-      others: FloatingBubble[] = []
+      others: FloatingBubble[]
     ): void => {
       const radius = size / 2;
       const minDist = size + 2;
 
-      bubbles.forEach((b) => {
+      for (let i = 0; i < bubbles.length; i++) {
+        const b = bubbles[i];
         if (b.y <= TOP_Y) {
           b.y = TOP_Y;
           b.vy = 0;
-          return;
+          continue;
         }
 
         b.vy -= b.speed * 0.02;
         b.y += b.vy;
         b.x += b.vx;
 
-        [...bubbles, ...others].forEach((o) => {
-          if (o === b) return;
-          const d = distance(b.x + radius, b.y + radius, o.x + radius, o.y + radius);
-          if (d < minDist && d > 0.1) {
-            const force = (minDist - d) * 0.05;
-            const dx = (b.x - o.x) / d;
-            const dy = (b.y - o.y) / d;
-            b.vx += dx * force;
-            b.vy += dy * force;
-          }
-        });
+        applyRepulsion(b, bubbles, radius, minDist);
+        applyRepulsion(b, others, radius, minDist);
 
         b.vx *= 0.92;
         b.vy = Math.max(b.vy, -b.speed * 1.2);
         b.x = p.constrain(b.x, 0, CANVAS_SIZE - size);
-      });
+      }
     };
 
     const drawTime = (t: TimeSnapshot): void => {
@@ -198,9 +202,7 @@ export function mountTimeTank(
       ready = true;
 
       if (options.saveButtonId) {
-        document.getElementById(options.saveButtonId)?.addEventListener('click', () => {
-          p.saveCanvas(`time-tank${formatTimestamp()}`, 'png');
-        });
+        bindSaveCanvas(p, options.saveButtonId, 'time-tank');
       }
     };
 
@@ -232,12 +234,12 @@ export function mountTimeTank(
       tinyBubbles = tinyBubbles.filter((b) => b.y > 0);
 
       if (timeObj.monthVar !== lastMonth) {
-        resetBigBubbles(timeObj.monthVar);
+        bigBubbles = createFloatingBubbles(timeObj.monthVar, bigBubbleImg.width, 0.15, 0.28);
         lastMonth = timeObj.monthVar;
       }
 
       if (timeObj.dayVar !== lastDay) {
-        resetRegBubbles(timeObj.dayVar);
+        regBubbles = createFloatingBubbles(timeObj.dayVar, regBubbleImg.width, 0.35, 0.55);
         lastDay = timeObj.dayVar;
       }
 

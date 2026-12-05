@@ -110,10 +110,27 @@ main {
   padding: var(--space-5) var(--space-4) var(--space-8);
 }
 
-.page-title {
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-target);
+  padding: 0 var(--space-2);
   font-family: var(--font-display);
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  transition: color var(--ease-fast);
+}
+
+@media (hover: hover) {
+  .back-link:hover {
+    color: var(--text-primary);
+  }
+}
+
+.page-title {
   font-size: var(--text-page-title);
-  margin: var(--space-4) 0 var(--space-5);
+  margin: var(--space-3) 0 var(--space-4);
   text-align: center;
   max-width: 92%;
 }
@@ -130,7 +147,7 @@ main {
   text-underline-offset: 3px;
 }
 
-/* 4. Icon Link Grid (Home & p5js Projects) */
+/* 4. Icon Link Grid (Home & Code Visuals) */
 .project-links {
   display: flex;
   flex-wrap: wrap;
@@ -156,31 +173,41 @@ main {
   width: clamp(80px, 18vw, 130px);
   height: auto;
   border-radius: var(--radius-lg);
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   padding: 6px;
   display: block;
+  transition: border-color var(--ease-fast), box-shadow var(--ease-base);
 }
 
 .project-link span {
   font-family: var(--font-display);
   font-size: clamp(1rem, 3.5vw, 1.25rem);
   line-height: 1.25;
-  opacity: 0.92;
+  color: var(--text-secondary);
   text-align: center;
   max-width: 100%;
   overflow-wrap: break-word;
+  transition: color var(--ease-fast);
 }
 
 @media (hover: hover) {
   .project-link:hover {
     transform: scale(1.04);
   }
+
+  .project-link:hover img {
+    border-color: var(--border-default);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .project-link:hover span {
+    color: var(--text-primary);
+  }
 }
 
-/* 5. Reusable Card Grid, Video Grid & Image Grid */
-.card-grid,
-.video-grid,
-.image-grid {
+/* 5. Video Grid */
+.video-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-4);
@@ -189,16 +216,6 @@ main {
   margin: var(--space-5) auto;
   justify-items: center;
   justify-content: center;
-}
-
-.card {
-  width: 100%;
-  background-color: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-md);
-  transition: transform var(--ease-fast), box-shadow var(--ease-base);
 }
 
 .video-item {
@@ -214,7 +231,7 @@ main {
 .video-item span {
   font-family: var(--font-display);
   font-size: clamp(1rem, 3.2vw, 1.2rem);
-  opacity: 0.9;
+  color: var(--text-secondary);
   text-align: center;
 }
 
@@ -222,11 +239,12 @@ main {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-md);
-  transition: box-shadow var(--ease-base);
+  transition: box-shadow var(--ease-base), border-color var(--ease-fast);
 }
 
 .video-wrapper iframe {
@@ -237,53 +255,36 @@ main {
   border: none;
 }
 
-.image-item {
-  width: 100%;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-md);
-  background-color: rgba(255, 255, 255, 0.02);
-  transition: transform var(--ease-fast), box-shadow var(--ease-base);
-}
-
-.image-item img {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.image-item figcaption {
-  font-family: var(--font-display);
-  font-size: clamp(1rem, 3vw, 1.18rem);
-  opacity: 0.88;
-  text-align: center;
-  padding: var(--space-3);
-  line-height: 1.35;
-}
-
 @media (hover: hover) {
-  .card:hover,
-  .image-item:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
-  }
-
   .video-item:hover {
     transform: scale(1.02);
   }
 
   .video-item:hover .video-wrapper {
+    border-color: var(--border-default);
     box-shadow: var(--shadow-lg);
   }
 }
 
-/* 6. Reusable p5.js Canvas Stage */
+/* 6. Reusable p5.js Canvas Stage & Sketch Workspace */
+.sketch-workspace {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+}
+
 .canvas-stage {
   width: 100%;
   max-width: 540px;
   margin: var(--space-5) auto;
   display: flex;
   justify-content: center;
+}
+
+.sketch-workspace .canvas-stage {
+  margin: 0;
 }
 
 /* p5.js sets inline width/height on <canvas>; !important keeps it responsive */
@@ -293,13 +294,10 @@ main {
   max-width: 540px;
   display: block;
   border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-lg);
   background-color: var(--surface-1);
   touch-action: pan-y pinch-zoom !important;
-}
-
-.canvas-stage--interactive canvas {
-  touch-action: none !important;
 }
 
 .canvas-stage--pixelated canvas {
@@ -325,6 +323,7 @@ main {
   text-decoration: none;
   transition:
     background-color var(--ease-fast),
+    border-color var(--ease-fast),
     transform var(--ease-fast),
     box-shadow var(--ease-fast);
 }
@@ -332,6 +331,7 @@ main {
 @media (hover: hover) {
   .btn:hover {
     background-color: var(--btn-bg-hover);
+    border-color: var(--border-strong);
     transform: translateY(-1px);
     box-shadow: var(--shadow-sm);
     text-decoration: none;
@@ -351,18 +351,39 @@ main {
   background-color: var(--surface-1);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   align-items: center;
+}
+
+.sketch-workspace .controls-panel {
+  margin: 0;
+}
+
+.controls-actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.control-group {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .controls-panel p,
 .controls-panel .control-label {
   font-family: var(--font-display);
   font-size: var(--text-lg);
+  color: var(--text-secondary);
   text-align: center;
-  margin-top: var(--space-2);
 }
 
 .controls-panel label {
@@ -372,6 +393,17 @@ main {
   flex-wrap: wrap;
   gap: var(--space-2);
   color: var(--text-secondary);
+}
+
+.control-value {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 1px 8px;
 }
 
 .controls-panel input[type="text"],
@@ -414,12 +446,24 @@ main {
   cursor: pointer;
 }
 
-.bottom-spacer {
-  height: 120px;
-  flex-shrink: 0;
+/* 9. Contact Section */
+.contact-section {
+  width: 100%;
+  max-width: 760px;
+  margin-top: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-/* 9. Responsive Breakpoints (Mobile-First) */
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* 10. Responsive Breakpoints (Mobile-First) */
 @media (min-width: 640px) {
   .site-header {
     padding: var(--space-4) var(--space-5);
@@ -427,12 +471,6 @@ main {
 
   main {
     padding: var(--space-6) var(--space-5) var(--space-8);
-  }
-
-  .card-grid,
-  .image-grid {
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: var(--space-5) var(--space-4);
   }
 
   .video-grid {
@@ -448,7 +486,25 @@ main {
   }
 }
 
-/* 10. Reduced Motion */
+@media (min-width: 960px) {
+  .sketch-workspace--with-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+    justify-items: center;
+    gap: var(--space-6);
+    max-width: 1120px;
+  }
+
+  .sketch-workspace--with-controls .controls-panel {
+    width: 100%;
+    max-width: 360px;
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-5));
+  }
+}
+
+/* 11. Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

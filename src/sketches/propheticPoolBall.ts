@@ -1,4 +1,5 @@
 import p5 from 'p5';
+import { CANVAS_SURFACE_HEX } from './utils';
 
 const CANVAS_SIZE = 1024;
 
@@ -70,7 +71,7 @@ export function mountPropheticPoolBall(containerId: string): p5 | null {
       if (poolBallBackground) {
         p.image(poolBallBackground, 0, 0, p.width, p.height);
       } else {
-        p.background(0);
+        p.background(CANVAS_SURFACE_HEX);
       }
       drawOutcome();
     };

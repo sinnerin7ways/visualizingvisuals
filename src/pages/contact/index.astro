@@ -6,41 +6,31 @@ import Resume from "../../components/Resume.astro";
 <BaseLayout title="Visuals: About & Contact">
     <h1 class="page-title">About Me</h1>
     <Resume />
-    <br />
-    <br />
-    <h2 class="page-title">Contact Me</h2>
-    <section class="page-intro">
-        <p>
-            Follow me on{" "}
+    <section class="contact-section" aria-labelledby="contact-heading">
+        <h2 id="contact-heading" class="page-title">
+            Contact Me
+        </h2>
+        <p class="page-intro">Find my latest work or reach out directly.</p>
+        <div class="contact-actions">
             <a
                 href="https://x.com/sinnerin7ways"
+                class="btn"
                 target="_blank"
                 rel="noopener noreferrer"
             >
                 X
             </a>
-            .
-        </p>
-    </section>
-    <section class="page-intro">
-        <p>
-            View my{" "}
             <a
                 href="https://github.com/sinnerin7ways"
+                class="btn"
                 target="_blank"
                 rel="noopener noreferrer"
             >
                 GitHub
             </a>
-            .
-        </p>
-    </section>
-    <section class="page-intro">
-        <p>
-            Email me at{" "}
-            <a href="mailto:visualizingvisuals@gmail.com">
-                visualizingvisuals@gmail.com
+            <a href="mailto:visualizingvisuals@gmail.com" class="btn">
+                Email
             </a>
-        </p>
+        </div>
     </section>
 </BaseLayout>

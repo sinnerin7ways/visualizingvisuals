@@ -1,6 +1,6 @@
 import p5 from 'p5';
 import { createPrng, type SeededRandom } from './prng';
-import { formatTimestamp } from './utils';
+import { CANVAS_SURFACE_HEX, formatTimestamp } from './utils';
 import {
   buildWallpaperRecipe,
   describeRecipe,
@@ -781,16 +781,16 @@ export function mountProceduralWallpaper(containerId: string): p5 | null {
 
     p.draw = () => {
       if (!currentSeed) {
-        p.background(18, 18, 18);
+        p.background(CANVAS_SURFACE_HEX);
         if (messageEl) messageEl.textContent = DEFAULT_MESSAGE;
         p.push();
-        p.fill(190);
+        p.fill('#cfd3dc');
         p.noStroke();
         p.textAlign(p.CENTER, p.CENTER);
         const unit = Math.min(p.width, p.height);
         p.textSize(unit * 0.036);
         p.text('Type a seed or click Randomize', p.width / 2, p.height / 2 - unit * 0.025);
-        p.fill(120);
+        p.fill('rgba(207, 211, 220, 0.68)');
         p.textSize(unit * 0.026);
         p.text(`${p.width} × ${p.height} (${currentAspect})`, p.width / 2, p.height / 2 + unit * 0.025);
         p.pop();

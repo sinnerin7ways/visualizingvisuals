@@ -1,21 +1,21 @@
 ---
-import SketchLayout from "../../../layouts/SketchLayout.astro";
+import SketchLayout from '../../../layouts/SketchLayout.astro';
 ---
 
 <SketchLayout
-    title="Visuals: Heads or Tails"
-    heading="Heads or Tails"
-    message="Outcome"
-    pixelated={false}
+  title="Visuals: Heads or Tails"
+  heading="Heads or Tails"
+  message="Outcome"
+  pixelated={false}
 >
-    <Fragment slot="controls">
-        <button id="paintFrame" class="btn" type="button">
-            Flip
-        </button>
-    </Fragment>
+  <Fragment slot="controls">
+    <div class="controls-actions">
+      <button id="paintFrame" class="btn" type="button">Flip</button>
+    </div>
+  </Fragment>
 </SketchLayout>
 
 <script>
-    import { mountHeadsTails } from "../../../sketches/headsTails";
-    mountHeadsTails("canvas-container");
+  import { mountHeadsTails } from '../../../sketches/headsTails';
+  mountHeadsTails('canvas-container');
 </script>
