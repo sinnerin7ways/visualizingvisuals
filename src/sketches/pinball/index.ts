@@ -291,6 +291,11 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
     if (isCssFullscreen || document.fullscreenElement === container) {
       void toggleFullscreen();
     }
+    keyState.left = false;
+    keyState.right = false;
+    keyState.plunger = false;
+    touchPointers.clear();
+    buttonPlungerHeld = false;
     pendingScore = finalScore;
     modalQualifies = qualifiesForLeaderboard(finalScore, leaderboardEntries);
     modalOpen = true;
@@ -591,8 +596,23 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
     }
   };
 
+  const clearHeldInputs = (): void => {
+    keyState.left = false;
+    keyState.right = false;
+    keyState.plunger = false;
+    touchPointers.clear();
+    buttonPlungerHeld = false;
+    syncInput();
+  };
+  const onVisibilityChange = (): void => {
+    if (document.hidden) clearHeldInputs();
+    lastTime = performance.now();
+  };
+
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', clearHeldInputs);
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   // Arcade initial picker steppers
   slotButtons.forEach((btn) => {
@@ -740,9 +760,11 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
     cancelAnimationFrame(rafId);
     ro.disconnect();
     document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     document.body.classList.remove('pinball-body-lock');
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', clearHeldInputs);
     window.removeEventListener('pointerup', endPlunger);
     window.removeEventListener('pointercancel', endPlunger);
     canvasEl.removeEventListener('pointerdown', onPointerDown);

@@ -344,6 +344,7 @@ export class PinballRenderer3D {
   private reducedMotion = false;
   private lastWidth = 0;
   private lastHeight = 0;
+  private projVec = new THREE.Vector3();
 
   constructor(container: HTMLElement) {
     this.reducedMotion =
@@ -494,13 +495,13 @@ export class PinballRenderer3D {
 
   /** Projects a 2D table coordinate (x, y) into pixel coordinates inside the canvas. */
   projectToScreen(x: number, y: number): { px: number; py: number } {
-    const vec = new THREE.Vector3(x, 0.55, y);
-    vec.project(this.camera);
+    this.projVec.set(x, 0.55, y);
+    this.projVec.project(this.camera);
     const w = this.renderer.domElement.clientWidth || 1;
     const h = this.renderer.domElement.clientHeight || 1;
     return {
-      px: (vec.x * 0.5 + 0.5) * w,
-      py: (-vec.y * 0.5 + 0.5) * h,
+      px: (this.projVec.x * 0.5 + 0.5) * w,
+      py: (-this.projVec.y * 0.5 + 0.5) * h,
     };
   }
 
@@ -1857,7 +1858,7 @@ export class PinballRenderer3D {
       for (let i = TRAIL_LENGTH - 1; i > 0; i--) {
         trail.points[i].copy(trail.points[i - 1]);
       }
-      trail.points[0].set(ball.x, ball.radius, ball.y);
+      trail.points[0].set(ball.x, ballY, ball.y);
 
       // Start trail at index 1 so additive orbs never overlap the ball mesh itself
       const speedFactor = Math.min(1, Math.max(0, (speed - 3.5) / 14));
@@ -2075,6 +2076,25 @@ export class PinballRenderer3D {
     for (const trail of this.ballTrails.values()) {
       this.disposeBallTrail(trail);
     }
+    const disposedGeos = new Set<THREE.BufferGeometry>();
+    const disposedMats = new Set<THREE.Material>();
+    this.scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+        if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+          obj.geometry.dispose();
+          disposedGeos.add(obj.geometry);
+        }
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (m && !disposedMats.has(m)) {
+            const texMat = m as THREE.MeshStandardMaterial;
+            texMat.map?.dispose();
+            m.dispose();
+            disposedMats.add(m);
+          }
+        }
+      }
+    });
     this.ballGeo.dispose();
     this.ballMat.dispose();
     this.trailGeo.dispose();

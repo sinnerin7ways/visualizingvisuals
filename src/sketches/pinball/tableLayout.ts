@@ -35,8 +35,8 @@ export const PLUNGER_CONFIG = {
   restY: 7.45,
   maxPullY: 8.32,
   spawnY: 7.12,
-  maxLaunchSpeed: 23.5,
-  minLaunchSpeed: 9.5,
+  maxLaunchSpeed: 27.0,
+  minLaunchSpeed: 21.2,
 } as const;
 
 /** Discretizes a circular arc into smooth wall segments. */

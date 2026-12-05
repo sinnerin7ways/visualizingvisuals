@@ -25,7 +25,7 @@ import type {
 const GRAVITY = 15.8;
 /** Gentle velocity damping per physics substep. */
 const SUBSTEP_DRAG = 0.99945;
-const MAX_SPEED = 27.5;
+const MAX_SPEED = 30.0;
 const SUBSTEPS = 8;
 const WORMHOLE_HOLD_SEC = 0.42;
 const WORMHOLE_COOLDOWN_SEC = 1.6;
@@ -92,6 +92,7 @@ export class PinballPhysics {
       wormholeCooldown: 0,
       tunnelTimer: 0,
       tunnelCooldown: 0,
+      stuckTimer: 0,
       rolloverCooldowns: {},
     };
     this.balls.push(ball);
@@ -110,6 +111,7 @@ export class PinballPhysics {
       wormholeCooldown: WORMHOLE_COOLDOWN_SEC,
       tunnelTimer: 0,
       tunnelCooldown: TUNNEL_COOLDOWN_SEC,
+      stuckTimer: 0,
       rolloverCooldowns: {},
     };
     this.balls.push(ball);
@@ -151,7 +153,7 @@ export class PinballPhysics {
     this.nudgeCooldown = 0.25;
     this.tiltMeter = Math.min(3, this.tiltMeter + 1);
     for (const ball of this.balls) {
-      if (ball.capturedTimer > 0) continue;
+      if (ball.capturedTimer > 0 || ball.tunnelTimer > 0) continue;
       ball.vx += dx;
       ball.vy += dy;
     }
@@ -195,7 +197,7 @@ export class PinballPhysics {
   private updatePlunger(dt: number, held: boolean, events: PhysicsEvent[]): void {
     if (held) {
       this.plungerCompression = Math.min(1, this.plungerCompression + dt * 1.15);
-    } else if (this.wasPlungerHeld && this.plungerCompression > 0.04) {
+    } else if (this.wasPlungerHeld && this.plungerCompression > 0) {
       const power = this.plungerCompression;
       // Launch any ball sitting in the shooter lane
       let launched = false;
@@ -362,12 +364,21 @@ export class PinballPhysics {
         }
       }
 
-      // Clamp max velocity
+      // Clamp max velocity + anti-stuck watchdog on the main playfield
       const spd = Math.hypot(ball.vx, ball.vy);
       if (spd > MAX_SPEED) {
         const scale = MAX_SPEED / spd;
         ball.vx *= scale;
         ball.vy *= scale;
+      } else if (!this.isBallInShooterLane(ball) && spd < 0.18) {
+        ball.stuckTimer += subDt;
+        if (ball.stuckTimer > 1.5) {
+          ball.vx += (Math.random() - 0.5) * 4.2;
+          ball.vy -= 3.2;
+          ball.stuckTimer = 0;
+        }
+      } else {
+        ball.stuckTimer = 0;
       }
 
       // Integrate position
@@ -602,10 +613,10 @@ export class PinballPhysics {
     if (count < 2) return;
     for (let i = 0; i < count; i++) {
       const a = this.balls[i];
-      if (a.capturedTimer > 0) continue;
+      if (a.capturedTimer > 0 || a.tunnelTimer > 0) continue;
       for (let j = i + 1; j < count; j++) {
         const b = this.balls[j];
-        if (b.capturedTimer > 0) continue;
+        if (b.capturedTimer > 0 || b.tunnelTimer > 0) continue;
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const minDist = a.radius + b.radius;

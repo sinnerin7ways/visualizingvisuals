@@ -108,6 +108,8 @@ export interface BallState {
   /** Hyperspace tunnel transit state (0 = outside tunnel, >0 = remaining seconds) */
   tunnelTimer: number;
   tunnelCooldown: number;
+  /** Anti-stuck watchdog timer for balls stalled on the main playfield */
+  stuckTimer: number;
   /** Tracks rollover cooldowns per lane id */
   rolloverCooldowns: Record<string, number>;
 }
