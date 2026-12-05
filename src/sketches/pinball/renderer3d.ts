@@ -501,9 +501,7 @@ export class PinballRenderer3D {
     }
   }
 
-  private isLandscapeFullscreen(): boolean {
-    return this.isFullscreen && this.camera.aspect > 1.15;
-  }
+
 
   /** Projects a 2D table coordinate (x, y) into pixel coordinates inside the canvas. */
   projectToScreen(x: number, y: number): { px: number; py: number } {
@@ -518,7 +516,7 @@ export class PinballRenderer3D {
   }
 
   private buildStarfield(): THREE.Points {
-    const count = 460;
+    const count = 640;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const palette = [
@@ -530,7 +528,7 @@ export class PinballRenderer3D {
     ];
 
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 36;
+      positions[i * 3] = (Math.random() - 0.5) * 56;
       positions[i * 3 + 1] = -1.4 - Math.random() * 14;
       positions[i * 3 + 2] = (Math.random() - 0.5) * 44;
 
@@ -2032,37 +2030,20 @@ export class PinballRenderer3D {
   }
 
   private updateCamera(leadBall: { x: number; y: number } | null, dt: number): void {
-    const landscape = this.isLandscapeFullscreen();
-    if (landscape) {
-      // Rotate 90° so the long table fills widescreen desktop monitors edge-to-edge
-      // (flippers on left, top arch + UFO on right, shooter lane along bottom)
-      this.camera.up.set(-1, 0, 0);
-      if (this.cameraMode === 'top') {
-        this.cameraTargetPos.set(-0.2, 16.4, -0.2);
-        this.cameraLookTarget.set(-0.2, 0, -0.2);
-      } else if (this.cameraMode === 'follow' && leadBall) {
-        const clampedX = Math.max(-1.4, Math.min(1.4, leadBall.x * 0.28));
-        const clampedZ = Math.max(-3.2, Math.min(3.2, leadBall.y * 0.35));
-        this.cameraTargetPos.set(clampedX + 0.3, 13.8, clampedZ * 0.55 + 3.2);
-        this.cameraLookTarget.set(clampedX * 0.5 - 0.2, -0.25, clampedZ * 0.45 - 0.2);
-      } else {
-        this.cameraTargetPos.set(0.35, 15.8, 4.2);
-        this.cameraLookTarget.set(-0.25, -0.3, -0.35);
-      }
+    this.camera.up.set(0, 1, 0);
+    if (this.cameraMode === 'top') {
+      this.cameraTargetPos.set(0, 23.2, 0.55);
+      this.cameraLookTarget.set(0, 0, 0.15);
+    } else if (this.cameraMode === 'follow' && leadBall) {
+      const clampedX = Math.max(-1.6, Math.min(1.6, leadBall.x * 0.35));
+      const clampedZ = Math.max(-2.5, Math.min(4.0, leadBall.y * 0.38));
+      this.cameraTargetPos.set(clampedX, 15.6, 10.6 + clampedZ * 0.65);
+      this.cameraLookTarget.set(clampedX * 0.5, -0.3, clampedZ * 0.55 + 0.5);
     } else {
-      this.camera.up.set(0, 1, 0);
-      if (this.cameraMode === 'top') {
-        this.cameraTargetPos.set(0, 23.2, 0.55);
-        this.cameraLookTarget.set(0, 0, 0.15);
-      } else if (this.cameraMode === 'follow' && leadBall) {
-        const clampedX = Math.max(-1.6, Math.min(1.6, leadBall.x * 0.35));
-        const clampedZ = Math.max(-2.5, Math.min(4.0, leadBall.y * 0.38));
-        this.cameraTargetPos.set(clampedX, 15.6, 10.6 + clampedZ * 0.65);
-        this.cameraLookTarget.set(clampedX * 0.5, -0.3, clampedZ * 0.55 + 0.5);
-      } else {
-        this.cameraTargetPos.set(0, 18.4, 12.2);
-        this.cameraLookTarget.set(0, -0.4, 0.7);
-      }
+      // Slightly closer dramatic framing when filling a widescreen desktop fullscreen display
+      const isWideFs = this.isFullscreen && this.camera.aspect > 1.15;
+      this.cameraTargetPos.set(0, isWideFs ? 17.4 : 18.4, isWideFs ? 11.4 : 12.2);
+      this.cameraLookTarget.set(0, -0.4, 0.65);
     }
 
     const lerpRate = Math.min(1, dt * 6.5);
@@ -2090,14 +2071,9 @@ export class PinballRenderer3D {
     this.lastHeight = h;
 
     const aspect = w / h;
-    if (this.isFullscreen && aspect > 1.15) {
-      // Landscape desktop fullscreen: scale FOV gently so the full 18-unit table fills the width
-      this.camera.fov = aspect < 1.55 ? Math.min(54, 44 * (1.55 / aspect)) : 44;
-    } else {
-      // Portrait / mobile: widen FOV slightly on tall screens so left/right rails stay framed
-      const baseFov = 42;
-      this.camera.fov = aspect < 0.62 ? Math.min(58, baseFov * (0.62 / aspect)) : baseFov;
-    }
+    // Keep table upright; widen FOV slightly on tall mobile screens so both rails stay framed
+    const baseFov = 42;
+    this.camera.fov = aspect < 0.62 ? Math.min(58, baseFov * (0.62 / aspect)) : baseFov;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
 
