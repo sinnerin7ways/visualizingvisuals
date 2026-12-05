@@ -126,10 +126,10 @@ export const BUMPERS: readonly BumperDef[] = [
 export const SLINGSHOTS: readonly SlingshotDef[] = [
   {
     id: 'sling-left',
-    // Active kicker face a -> b faces up-right toward center
-    a: { x: -3.12, y: 2.95 },
-    b: { x: -2.02, y: 5.08 },
-    c: { x: -3.12, y: 4.65 },
+    // Active kicker face a -> b faces up-right toward center (generous 0.80 inlane clearance)
+    a: { x: -3.04, y: 2.95 },
+    b: { x: -1.98, y: 5.05 },
+    c: { x: -3.04, y: 4.62 },
     kickSpeed: 10.8,
     color: '#38e8ff',
     points: 75,
@@ -137,34 +137,35 @@ export const SLINGSHOTS: readonly SlingshotDef[] = [
   {
     id: 'sling-right',
     // Active kicker face a -> b faces up-left toward center
-    a: { x: 2.24, y: 2.95 },
-    b: { x: 1.14, y: 5.08 },
-    c: { x: 2.24, y: 4.65 },
+    a: { x: 2.16, y: 2.95 },
+    b: { x: 1.10, y: 5.05 },
+    c: { x: 2.16, y: 4.62 },
     kickSpeed: 10.8,
     color: '#38e8ff',
     points: 75,
   },
 ];
 
+// Positioned flush along outer-left (-4.6) so balls can never slip behind a target and pinch
 export const DROP_TARGETS: readonly DropTargetDef[] = [
   {
     id: 'target-1',
-    a: { x: -4.22, y: -0.55 },
-    b: { x: -4.12, y: 0.15 },
+    a: { x: -4.46, y: -0.65 },
+    b: { x: -4.46, y: 0.05 },
     color: '#4bf1ac',
     points: 500,
   },
   {
     id: 'target-2',
-    a: { x: -4.10, y: 0.35 },
-    b: { x: -4.00, y: 1.05 },
+    a: { x: -4.46, y: 0.25 },
+    b: { x: -4.46, y: 0.95 },
     color: '#38e8ff',
     points: 500,
   },
   {
     id: 'target-3',
-    a: { x: -3.98, y: 1.25 },
-    b: { x: -3.88, y: 1.95 },
+    a: { x: -4.46, y: 1.15 },
+    b: { x: -4.46, y: 1.85 },
     color: '#b45cff',
     points: 500,
   },
@@ -232,31 +233,27 @@ function buildTableWalls(): WallSegment[] {
     }
   );
 
-  // 3. Shooter lane inner divider wall + curved upper inner lip
-  walls.push(
-    {
-      id: 'shooter-divider',
-      a: { x: 3.72, y: 8.55 },
-      b: { x: 3.72, y: -4.05 },
-      kind: 'rail',
-      restitution: 0.55,
-    },
-    // Smooth inner arch guide to steer launched balls cleanly over the rollover lanes
-    ...buildArcSegments('inner-arch-right', 0, -4.0, 3.72, Math.PI * 1.88, Math.PI * 2.0, 6, 'rail', 0.5)
-  );
+  // 3. Shooter lane inner divider wall (clean top end without V-pocket)
+  walls.push({
+    id: 'shooter-divider',
+    a: { x: 3.72, y: 8.55 },
+    b: { x: 3.72, y: -4.15 },
+    kind: 'rail',
+    restitution: 0.55,
+  });
 
   // 4. One-way gate at top of shooter lane:
-  // Normal points up-left (-0.78, -0.62) so a ball moving UP from shooter lane passes through,
-  // while a ball in the playfield trying to fall DOWN-RIGHT back into the shooter lane bounces off.
+  // Normal points up-left so a ball moving UP from shooter lane passes through freely,
+  // while a ball in the playfield trying to drop back into the shooter lane bounces off.
   const gateNx = -0.78;
   const gateNy = -0.62;
   const gateLen = Math.hypot(gateNx, gateNy);
   walls.push({
     id: 'shooter-oneway-gate',
-    a: { x: 3.72, y: -4.05 },
-    b: { x: 4.54, y: -5.1 },
+    a: { x: 3.72, y: -4.15 },
+    b: { x: 4.56, y: -4.85 },
     kind: 'gate',
-    restitution: 0.45,
+    restitution: 0.48,
     oneWayNormal: { x: gateNx / gateLen, y: gateNy / gateLen },
   });
 
@@ -270,15 +267,6 @@ function buildTableWalls(): WallSegment[] {
       kind: 'guide',
       restitution: 0.5,
     });
-  });
-
-  // 6. Upper-left orbit kicker wall behind the Wormhole
-  walls.push({
-    id: 'wormhole-backstop',
-    a: { x: -4.58, y: -4.2 },
-    b: { x: -3.72, y: -4.85 },
-    kind: 'guide',
-    restitution: 0.45,
   });
 
   // 7. Right upper bumper-alley deflector (keeps ball flowing dynamically into center)

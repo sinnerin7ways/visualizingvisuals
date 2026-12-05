@@ -93,6 +93,8 @@ export class PinballPhysics {
       tunnelTimer: 0,
       tunnelCooldown: 0,
       stuckTimer: 0,
+      anchorX: PLUNGER_CONFIG.laneCenterX,
+      anchorY: PLUNGER_CONFIG.spawnY,
       rolloverCooldowns: {},
     };
     this.balls.push(ball);
@@ -112,6 +114,8 @@ export class PinballPhysics {
       tunnelTimer: 0,
       tunnelCooldown: TUNNEL_COOLDOWN_SEC,
       stuckTimer: 0,
+      anchorX: WORMHOLE.x,
+      anchorY: WORMHOLE.y,
       rolloverCooldowns: {},
     };
     this.balls.push(ball);
@@ -364,20 +368,36 @@ export class PinballPhysics {
         }
       }
 
-      // Clamp max velocity + anti-stuck watchdog on the main playfield
+      // Clamp max velocity
       const spd = Math.hypot(ball.vx, ball.vy);
       if (spd > MAX_SPEED) {
         const scale = MAX_SPEED / spd;
         ball.vx *= scale;
         ball.vy *= scale;
-      } else if (!this.isBallInShooterLane(ball) && spd < 0.18) {
-        ball.stuckTimer += subDt;
-        if (ball.stuckTimer > 1.5) {
-          ball.vx += (Math.random() - 0.5) * 4.2;
-          ball.vy -= 3.2;
+      }
+
+      // Position-radius anti-stuck watchdog: catches both stalled AND jittering trapped balls
+      if (!this.isBallInShooterLane(ball)) {
+        const movedDist = Math.hypot(ball.x - ball.anchorX, ball.y - ball.anchorY);
+        if (movedDist < 0.38) {
+          ball.stuckTimer += subDt;
+          if (ball.stuckTimer > 1.05) {
+            const toCenterX = TABLE_BOUNDS.playfieldCenterX - ball.x;
+            const norm = Math.hypot(toCenterX, 1) || 1;
+            ball.vx = (toCenterX / norm) * 6.5 + (Math.random() - 0.5) * 2.0;
+            ball.vy = -5.5;
+            ball.stuckTimer = 0;
+            ball.anchorX = ball.x;
+            ball.anchorY = ball.y;
+          }
+        } else {
+          ball.anchorX = ball.x;
+          ball.anchorY = ball.y;
           ball.stuckTimer = 0;
         }
       } else {
+        ball.anchorX = ball.x;
+        ball.anchorY = ball.y;
         ball.stuckTimer = 0;
       }
 

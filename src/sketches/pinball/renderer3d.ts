@@ -898,8 +898,8 @@ export class PinballRenderer3D {
 
     const postCoords: [number, number][] = [
       // Slingshot corners
-      [-3.12, 2.95], [-2.02, 5.08], [-3.12, 4.65],
-      [2.24, 2.95], [1.14, 5.08], [2.24, 4.65],
+      [-3.04, 2.95], [-1.98, 5.05], [-3.04, 4.62],
+      [2.16, 2.95], [1.10, 5.05], [2.16, 4.62],
       // Inlane divider tops
       [-3.84, 2.85], [2.96, 2.85],
       // Right deflector apex

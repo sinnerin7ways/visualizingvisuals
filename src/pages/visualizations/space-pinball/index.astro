@@ -112,18 +112,20 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
     overflow: hidden;
   }
 
-  :global(#canvas-container.pinball-stage--fullscreen) {
+  :global(#canvas-container.pinball-stage--fullscreen),
+  :global(#canvas-container:fullscreen),
+  :global(#canvas-container:-webkit-full-screen) {
     position: fixed;
     inset: 0;
     z-index: 100;
-    width: 100vw;
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    min-height: 100dvh;
-    aspect-ratio: auto;
-    border-radius: 0;
-    border: none;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-height: 100dvh !important;
+    aspect-ratio: auto !important;
+    border-radius: 0 !important;
+    border: none !important;
     background: #06070b;
   }
 
@@ -131,6 +133,18 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
     width: 100% !important;
     height: 100% !important;
     display: block;
+  }
+
+  :global(#canvas-container.pinball-stage--fullscreen canvas),
+  :global(#canvas-container:fullscreen canvas),
+  :global(#canvas-container:-webkit-full-screen canvas) {
+    max-width: none !important;
+    max-height: none !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
 
   :global(.pinball-overlay) {
