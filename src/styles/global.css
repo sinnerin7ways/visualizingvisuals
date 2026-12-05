@@ -317,6 +317,10 @@ main {
   margin: var(--space-5) auto;
   display: flex;
   justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .sketch-workspace .canvas-stage {
@@ -333,15 +337,23 @@ main {
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-lg);
   background-color: var(--surface-1);
-  touch-action: pan-y pinch-zoom !important;
+  touch-action: manipulation !important;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .canvas-stage--pixelated canvas {
   image-rendering: pixelated;
 }
 
+.canvas-stage--interactive,
 .canvas-stage--interactive canvas {
   touch-action: none !important;
+}
+
+.canvas-stage--interactive canvas {
   cursor: crosshair;
 }
 

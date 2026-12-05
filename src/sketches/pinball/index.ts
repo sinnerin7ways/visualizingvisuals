@@ -645,6 +645,11 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
   canvasEl.setAttribute('role', 'application');
   canvasEl.setAttribute('aria-label', 'Space Pinball 3D game table');
 
+  const preventDefaultEvent = (e: Event): void => e.preventDefault();
+  canvasEl.addEventListener('contextmenu', preventDefaultEvent);
+  canvasEl.addEventListener('selectstart', preventDefaultEvent);
+  canvasEl.addEventListener('touchstart', preventDefaultEvent, { passive: false });
+
   const onPointerDown = (e: PointerEvent): void => {
     if (modalOpen) return;
     e.preventDefault();
@@ -768,6 +773,9 @@ export function mountSpacePinball(containerId: string): (() => void) | null {
     window.removeEventListener('blur', clearHeldInputs);
     window.removeEventListener('pointerup', endPlunger);
     window.removeEventListener('pointercancel', endPlunger);
+    canvasEl.removeEventListener('contextmenu', preventDefaultEvent);
+    canvasEl.removeEventListener('selectstart', preventDefaultEvent);
+    canvasEl.removeEventListener('touchstart', preventDefaultEvent);
     canvasEl.removeEventListener('pointerdown', onPointerDown);
     canvasEl.removeEventListener('pointerup', onPointerEnd);
     canvasEl.removeEventListener('pointercancel', onPointerEnd);
