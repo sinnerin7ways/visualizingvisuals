@@ -13,17 +13,21 @@ const MAX_ENTRIES = 10;
 const DEFAULT_LIVE_API_URL =
   'https://vv-pinball-leaderboard.pinball-visualization.workers.dev';
 
+function normalizeBaseUrl(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/scores$/i, '');
+}
+
 /**
  * Live Cloudflare Worker endpoint (overrideable via PUBLIC_PINBALL_LEADERBOARD_URL).
+ * Deduplicated candidate list ensures a mistyped env var still falls back to DEFAULT_LIVE_API_URL.
  */
-const LIVE_API_URL = (
-  import.meta.env.PUBLIC_PINBALL_LEADERBOARD_URL || DEFAULT_LIVE_API_URL
-).trim();
-
-const BLOCKED_TAGS = new Set([
-  'FUCK', 'SHIT', 'CUNT', 'DICK', 'COCK', 'FAGG', 'NIGG', 'SLUT', 'WHOR',
-  'PISS', 'TWAT', 'KYS', 'FUK', 'SHT', 'CNT', 'ASS', 'CUM', 'FAG', 'NIG',
-]);
+const ENV_API_URL = normalizeBaseUrl(import.meta.env.PUBLIC_PINBALL_LEADERBOARD_URL ?? '');
+const API_CANDIDATES: readonly string[] = Array.from(
+  new Set([ENV_API_URL, DEFAULT_LIVE_API_URL].filter((u) => u.length > 0))
+);
 
 export function sanitizeTag(raw: string): string {
   return raw
@@ -36,9 +40,6 @@ export function validateTag(raw: string): { valid: boolean; tag: string; error?:
   const tag = sanitizeTag(raw);
   if (tag.length < 3 || tag.length > 4) {
     return { valid: false, tag, error: 'Use 3 or 4 letters/numbers.' };
-  }
-  if (BLOCKED_TAGS.has(tag)) {
-    return { valid: false, tag, error: 'Please pick a different tag.' };
   }
   return { valid: true, tag };
 }
@@ -65,7 +66,7 @@ export function saveLastTag(tag: string): void {
 }
 
 export function isLiveBackendConfigured(): boolean {
-  return LIVE_API_URL.length > 0;
+  return API_CANDIDATES.length > 0;
 }
 
 function readLocalEntries(): LeaderboardEntry[] {
@@ -118,11 +119,11 @@ export async function fetchLeaderboard(): Promise<{
   entries: LeaderboardEntry[];
   source: 'live' | 'local';
 }> {
-  if (LIVE_API_URL) {
+  for (const baseUrl of API_CANDIDATES) {
     try {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(`${LIVE_API_URL.replace(/\/$/, '')}/scores`, {
+      const res = await fetch(`${baseUrl}/scores`, {
         method: 'GET',
         headers: { Accept: 'application/json' },
         signal: controller.signal,
@@ -133,9 +134,11 @@ export async function fetchLeaderboard(): Promise<{
         if (Array.isArray(data.entries)) {
           return { entries: mergeAndSort(data.entries), source: 'live' };
         }
+      } else {
+        console.warn(`[SpacePinball] GET ${baseUrl}/scores returned ${res.status}`);
       }
-    } catch {
-      // Fall back gracefully to local cache if offline
+    } catch (err) {
+      console.warn(`[SpacePinball] GET ${baseUrl}/scores failed:`, err);
     }
   }
 
@@ -157,11 +160,11 @@ export async function submitLeaderboardScore(
   const cleanScore = Math.max(0, Math.floor(score));
   saveLastTag(check.tag);
 
-  if (LIVE_API_URL) {
+  for (const baseUrl of API_CANDIDATES) {
     try {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(`${LIVE_API_URL.replace(/\/$/, '')}/scores`, {
+      const res = await fetch(`${baseUrl}/scores`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ tag: check.tag, score: cleanScore }),
@@ -180,9 +183,11 @@ export async function submitLeaderboardScore(
             source: 'live',
           };
         }
+      } else {
+        console.warn(`[SpacePinball] POST ${baseUrl}/scores returned ${res.status}`);
       }
-    } catch {
-      // Fall back to local persistence if network fails
+    } catch (err) {
+      console.warn(`[SpacePinball] POST ${baseUrl}/scores failed:`, err);
     }
   }
 
