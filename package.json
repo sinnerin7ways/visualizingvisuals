@@ -13,11 +13,9 @@
   },
   "dependencies": {
     "astro": "^7.4.14",
-    "p5": "^2.4.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@types/p5": "^1.7.7",
     "@types/three": "^0.187.0"
   }
 }

@@ -1,14 +1,17 @@
-import p5 from 'p5';
-import { createPrng, hashStringToUint32 } from './prng';
+import { createPerlin2D, fbm } from './noise';
 import {
   clamp01,
+  createSketchCanvas,
   debounce,
   formatTimestamp,
   getInputInt,
-  labelCanvas,
+  readUrlSeed,
+  saveCanvasPng,
   syncUrlSeed,
   type RgbTuple,
+  type SketchHandle,
 } from './utils';
+import { hashStringToUint32 } from './prng';
 
 const PREVIEW_SIZE = 768;
 const EXPORT_SIZE = 2048;
@@ -112,76 +115,6 @@ const mixRgb = (a: RgbTuple, b: RgbTuple, t: number): [number, number, number] =
   a[1] + (b[1] - a[1]) * t,
   a[2] + (b[2] - a[2]) * t,
 ];
-
-/** Fast seeded 2D Perlin gradient noise returning values normalized roughly in [0, 1]. */
-function createPerlin2D(seedInt: number): (x: number, y: number) => number {
-  const rng = createPrng(seedInt);
-  const p = new Uint8Array(512);
-  const base = new Uint8Array(256);
-  for (let i = 0; i < 256; i++) base[i] = i;
-  for (let i = 255; i > 0; i--) {
-    const j = rng.int(0, i);
-    const tmp = base[i];
-    base[i] = base[j];
-    base[j] = tmp;
-  }
-  for (let i = 0; i < 512; i++) p[i] = base[i & 255];
-
-  const fade = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
-  const grad = (hash: number, x: number, y: number): number => {
-    switch (hash & 7) {
-      case 0: return x + y;
-      case 1: return -x + y;
-      case 2: return x - y;
-      case 3: return -x - y;
-      case 4: return x;
-      case 5: return -x;
-      case 6: return y;
-      default: return -y;
-    }
-  };
-
-  return (x: number, y: number): number => {
-    const xi = Math.floor(x);
-    const yi = Math.floor(y);
-    const xf = x - xi;
-    const yf = y - yi;
-    const X = xi & 255;
-    const Y = yi & 255;
-
-    const u = fade(xf);
-    const v = fade(yf);
-
-    const aa = p[p[X] + Y];
-    const ab = p[p[X] + Y + 1];
-    const ba = p[p[X + 1] + Y];
-    const bb = p[p[X + 1] + Y + 1];
-
-    const x1 = grad(aa, xf, yf) + u * (grad(ba, xf - 1, yf) - grad(aa, xf, yf));
-    const x2 = grad(ab, xf, yf - 1) + u * (grad(bb, xf - 1, yf - 1) - grad(ab, xf, yf - 1));
-    return clamp01(0.5 + 0.5 * (x1 + v * (x2 - x1)));
-  };
-}
-
-function fbm(
-  noise: (x: number, y: number) => number,
-  x: number,
-  y: number,
-  octaves: number,
-  persistence: number
-): number {
-  let sum = 0;
-  let amp = 1;
-  let freq = 1;
-  let maxAmp = 0;
-  for (let o = 0; o < octaves; o++) {
-    sum += noise(x * freq, y * freq) * amp;
-    maxAmp += amp;
-    amp *= persistence;
-    freq *= 2;
-  }
-  return sum / maxAmp;
-}
 
 function computeFields(
   size: number,
@@ -340,222 +273,217 @@ function shadeMapToPixels(
   }
 }
 
-export function mountPerlinMap(containerId: string): p5 | null {
-  const container = document.getElementById(containerId);
-  if (!container) return null;
+export function mountPerlinMap(containerId: string): SketchHandle | null {
+  const stage = createSketchCanvas(containerId, PREVIEW_SIZE, PREVIEW_SIZE, {
+    label: 'Perlin Map procedural terrain canvas',
+  });
+  if (!stage) return null;
 
-  return new p5((p: p5) => {
-    let ctx: CanvasRenderingContext2D | null = null;
-    let imgData: ImageData | null = null;
-    const elevField = new Float32Array(PREVIEW_SIZE * PREVIEW_SIZE);
-    const moistField = new Float32Array(PREVIEW_SIZE * PREVIEW_SIZE);
-    let fieldsDirty = true;
+  const { canvas, ctx } = stage;
+  const imgData = ctx.createImageData(PREVIEW_SIZE, PREVIEW_SIZE);
+  const elevField = new Float32Array(PREVIEW_SIZE * PREVIEW_SIZE);
+  const moistField = new Float32Array(PREVIEW_SIZE * PREVIEW_SIZE);
+  let fieldsDirty = true;
 
-    const params: MapParams = {
-      seed: '',
-      seedInt: 0,
-      paletteId: 'natural',
-      seaLevel: 0.46,
-      moistureBias: 0,
-      featureSize: 5,
-      octaves: 5,
-      persistence: 0.5,
-      islandMode: true,
-      hillshading: true,
-      contours: true,
-    };
+  const params: MapParams = {
+    seed: '',
+    seedInt: 0,
+    paletteId: 'natural',
+    seaLevel: 0.46,
+    moistureBias: 0,
+    featureSize: 5,
+    octaves: 5,
+    persistence: 0.5,
+    islandMode: true,
+    hillshading: true,
+    contours: true,
+  };
 
-    const seedInput = document.getElementById('seedInput') as HTMLInputElement | null;
-    const paletteSelect = document.getElementById('paletteSelect') as HTMLSelectElement | null;
-    const islandCheck = document.getElementById('islandMode') as HTMLInputElement | null;
-    const hillshadeCheck = document.getElementById('hillshadeMode') as HTMLInputElement | null;
-    const contourCheck = document.getElementById('contourMode') as HTMLInputElement | null;
-    const saveBtn = document.getElementById('savePNG') as HTMLButtonElement | null;
-    const messageEl = document.getElementById('message');
+  const seedInput = document.getElementById('seedInput') as HTMLInputElement | null;
+  const paletteSelect = document.getElementById('paletteSelect') as HTMLSelectElement | null;
+  const islandCheck = document.getElementById('islandMode') as HTMLInputElement | null;
+  const hillshadeCheck = document.getElementById('hillshadeMode') as HTMLInputElement | null;
+  const contourCheck = document.getElementById('contourMode') as HTMLInputElement | null;
+  const saveBtn = document.getElementById('savePNG') as HTMLButtonElement | null;
+  const messageEl = document.getElementById('message');
 
-    const seaLevelSlider = document.getElementById('seaLevelSlider') as HTMLInputElement | null;
-    const moistureSlider = document.getElementById('moistureSlider') as HTMLInputElement | null;
-    const sizeSlider = document.getElementById('sizeSlider') as HTMLInputElement | null;
-    const depthSlider = document.getElementById('depthSlider') as HTMLInputElement | null;
-    const persistSlider = document.getElementById('persistSlider') as HTMLInputElement | null;
+  const seaLevelSlider = document.getElementById('seaLevelSlider') as HTMLInputElement | null;
+  const moistureSlider = document.getElementById('moistureSlider') as HTMLInputElement | null;
+  const sizeSlider = document.getElementById('sizeSlider') as HTMLInputElement | null;
+  const depthSlider = document.getElementById('depthSlider') as HTMLInputElement | null;
+  const persistSlider = document.getElementById('persistSlider') as HTMLInputElement | null;
 
-    const seaLevelValueEl = document.getElementById('seaLevelValue');
-    const moistureValueEl = document.getElementById('moistureValue');
-    const sizeValueEl = document.getElementById('sizeValue');
-    const depthValueEl = document.getElementById('depthValue');
-    const persistValueEl = document.getElementById('persistValue');
+  const seaLevelValueEl = document.getElementById('seaLevelValue');
+  const moistureValueEl = document.getElementById('moistureValue');
+  const sizeValueEl = document.getElementById('sizeValue');
+  const depthValueEl = document.getElementById('depthValue');
+  const persistValueEl = document.getElementById('persistValue');
 
-    const setSeed = (seed: string): void => {
-      const clean = seed.trim() || 'atlas';
-      params.seed = clean;
-      params.seedInt = hashStringToUint32(clean);
-      if (seedInput && seedInput.value !== clean) seedInput.value = clean;
-      syncUrlSeed(clean);
-      fieldsDirty = true;
-    };
+  const setSeed = (seed: string): void => {
+    const clean = seed.trim() || 'atlas';
+    params.seed = clean;
+    params.seedInt = hashStringToUint32(clean);
+    if (seedInput && seedInput.value !== clean) seedInput.value = clean;
+    syncUrlSeed(clean);
+    fieldsDirty = true;
+  };
 
-    const syncReadouts = (): void => {
-      params.seaLevel = getInputInt('seaLevelSlider', 46) / 100;
-      params.moistureBias = getInputInt('moistureSlider', 0) / 100;
-      params.featureSize = getInputInt('sizeSlider', 5);
-      params.octaves = getInputInt('depthSlider', 5);
-      params.persistence = getInputInt('persistSlider', 5) / 10;
+  const syncReadouts = (): void => {
+    params.seaLevel = getInputInt('seaLevelSlider', 46) / 100;
+    params.moistureBias = getInputInt('moistureSlider', 0) / 100;
+    params.featureSize = getInputInt('sizeSlider', 5);
+    params.octaves = getInputInt('depthSlider', 5);
+    params.persistence = getInputInt('persistSlider', 5) / 10;
 
-      const palVal = paletteSelect?.value;
-      params.paletteId =
-        palVal === 'parchment' || palVal === 'nocturnal' ? palVal : 'natural';
-      params.islandMode = islandCheck ? islandCheck.checked : true;
-      params.hillshading = hillshadeCheck ? hillshadeCheck.checked : true;
-      params.contours = contourCheck ? contourCheck.checked : true;
+    const palVal = paletteSelect?.value;
+    params.paletteId =
+      palVal === 'parchment' || palVal === 'nocturnal' ? palVal : 'natural';
+    params.islandMode = islandCheck ? islandCheck.checked : true;
+    params.hillshading = hillshadeCheck ? hillshadeCheck.checked : true;
+    params.contours = contourCheck ? contourCheck.checked : true;
 
-      const climateLabel =
-        params.moistureBias > 0.08
-          ? 'Lush'
-          : params.moistureBias < -0.08
-            ? 'Arid'
-            : 'Temperate';
+    const climateLabel =
+      params.moistureBias > 0.08
+        ? 'Lush'
+        : params.moistureBias < -0.08
+          ? 'Arid'
+          : 'Temperate';
 
-      if (seaLevelValueEl) seaLevelValueEl.textContent = params.seaLevel.toFixed(2);
-      if (moistureValueEl) moistureValueEl.textContent = climateLabel;
-      if (sizeValueEl) sizeValueEl.textContent = String(params.featureSize);
-      if (depthValueEl) depthValueEl.textContent = String(params.octaves);
-      if (persistValueEl) persistValueEl.textContent = params.persistence.toFixed(1);
+    if (seaLevelValueEl) seaLevelValueEl.textContent = params.seaLevel.toFixed(2);
+    if (moistureValueEl) moistureValueEl.textContent = climateLabel;
+    if (sizeValueEl) sizeValueEl.textContent = String(params.featureSize);
+    if (depthValueEl) depthValueEl.textContent = String(params.octaves);
+    if (persistValueEl) persistValueEl.textContent = params.persistence.toFixed(1);
 
-      seaLevelSlider?.setAttribute('aria-valuetext', params.seaLevel.toFixed(2));
-      moistureSlider?.setAttribute('aria-valuetext', climateLabel);
-      persistSlider?.setAttribute('aria-valuetext', params.persistence.toFixed(1));
+    seaLevelSlider?.setAttribute('aria-valuetext', params.seaLevel.toFixed(2));
+    moistureSlider?.setAttribute('aria-valuetext', climateLabel);
+    persistSlider?.setAttribute('aria-valuetext', params.persistence.toFixed(1));
 
-      if (messageEl) {
-        const mode = params.islandMode ? 'Archipelago' : 'Continent';
-        messageEl.textContent = `${PALETTE_LABELS[params.paletteId]} · ${mode} · #${params.seed}`;
+    if (messageEl) {
+      const mode = params.islandMode ? 'Archipelago' : 'Continent';
+      messageEl.textContent = `${PALETTE_LABELS[params.paletteId]} · ${mode} · #${params.seed}`;
+    }
+  };
+
+  const redrawMap = (): void => {
+    if (fieldsDirty) {
+      computeFields(PREVIEW_SIZE, params, elevField, moistField);
+      fieldsDirty = false;
+    }
+    shadeMapToPixels(PREVIEW_SIZE, elevField, moistField, params, imgData.data);
+    ctx.putImageData(imgData, 0, 0);
+  };
+
+  const scheduleNoiseRebuild = debounce(() => {
+    fieldsDirty = true;
+    redrawMap();
+  }, 120);
+
+  const exportHighResPng = (): void => {
+    if (!saveBtn) return;
+    const originalLabel = saveBtn.textContent;
+    saveBtn.textContent = 'Exporting...';
+    saveBtn.disabled = true;
+
+    // Yield a frame so the button label updates before computing the 2048x2048 export
+    window.setTimeout(() => {
+      try {
+        const off = document.createElement('canvas');
+        off.width = EXPORT_SIZE;
+        off.height = EXPORT_SIZE;
+        const offCtx = off.getContext('2d');
+        if (!offCtx) return;
+
+        const outData = offCtx.createImageData(EXPORT_SIZE, EXPORT_SIZE);
+        const hiElev = new Float32Array(EXPORT_SIZE * EXPORT_SIZE);
+        const hiMoist = new Float32Array(EXPORT_SIZE * EXPORT_SIZE);
+        computeFields(EXPORT_SIZE, params, hiElev, hiMoist);
+        shadeMapToPixels(EXPORT_SIZE, hiElev, hiMoist, params, outData.data);
+        offCtx.putImageData(outData, 0, 0);
+
+        const safeSeed = params.seed.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'map';
+        saveCanvasPng(off, `perlin-map_${safeSeed}_${formatTimestamp()}.png`);
+      } finally {
+        saveBtn.textContent = originalLabel;
+        saveBtn.disabled = false;
       }
-    };
+    }, 20);
+  };
 
-    const redrawMap = (): void => {
-      if (!ctx || !imgData) return;
-      if (fieldsDirty) {
-        computeFields(PREVIEW_SIZE, params, elevField, moistField);
-        fieldsDirty = false;
-      }
-      shadeMapToPixels(PREVIEW_SIZE, elevField, moistField, params, imgData.data);
-      ctx.putImageData(imgData, 0, 0);
-    };
+  setSeed(readUrlSeed() || Math.random().toString(36).slice(2, 8));
+  syncReadouts();
+  redrawMap();
 
-    const scheduleNoiseRebuild = debounce(() => {
-      fieldsDirty = true;
-      redrawMap();
-    }, 120);
-
-    const exportHighResPng = (): void => {
-      if (!saveBtn) return;
-      const originalLabel = saveBtn.textContent;
-      saveBtn.textContent = 'Exporting...';
-      saveBtn.disabled = true;
-
-      // Yield a frame so the button label updates before computing the 2048x2048 export
-      window.setTimeout(() => {
-        try {
-          const off = document.createElement('canvas');
-          off.width = EXPORT_SIZE;
-          off.height = EXPORT_SIZE;
-          const offCtx = off.getContext('2d');
-          if (!offCtx) return;
-
-          const outData = offCtx.createImageData(EXPORT_SIZE, EXPORT_SIZE);
-          const hiElev = new Float32Array(EXPORT_SIZE * EXPORT_SIZE);
-          const hiMoist = new Float32Array(EXPORT_SIZE * EXPORT_SIZE);
-          computeFields(EXPORT_SIZE, params, hiElev, hiMoist);
-          shadeMapToPixels(EXPORT_SIZE, hiElev, hiMoist, params, outData.data);
-          offCtx.putImageData(outData, 0, 0);
-
-          const safeSeed = params.seed.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'map';
-          const link = document.createElement('a');
-          link.download = `perlin-map_${safeSeed}_${formatTimestamp()}.png`;
-          link.href = off.toDataURL('image/png');
-          link.click();
-        } finally {
-          saveBtn.textContent = originalLabel;
-          saveBtn.disabled = false;
-        }
-      }, 20);
-    };
-
-    p.setup = () => {
-      p.createCanvas(PREVIEW_SIZE, PREVIEW_SIZE);
-      p.pixelDensity(1);
-      p.noLoop();
-      ctx = p.drawingContext as CanvasRenderingContext2D;
-      labelCanvas(ctx, 'Perlin Map procedural terrain canvas');
-      imgData = ctx.createImageData(PREVIEW_SIZE, PREVIEW_SIZE);
-
-      const urlSeed = new URLSearchParams(window.location.search).get('seed')?.trim();
-      setSeed(urlSeed || Math.random().toString(36).slice(2, 8));
+  // Instant re-shading sliders (zero noise recomputation!)
+  [seaLevelSlider, moistureSlider].forEach((slider) => {
+    slider?.addEventListener('input', () => {
       syncReadouts();
       redrawMap();
+    });
+  });
 
-      // Instant re-shading sliders (zero noise recomputation!)
-      [seaLevelSlider, moistureSlider].forEach((slider) => {
-        slider?.addEventListener('input', () => {
-          syncReadouts();
-          redrawMap();
-        });
-      });
+  // Noise-rebuilding sliders (debounced 120ms for smooth dragging)
+  [sizeSlider, depthSlider, persistSlider].forEach((slider) => {
+    slider?.addEventListener('input', () => {
+      syncReadouts();
+      scheduleNoiseRebuild();
+    });
+  });
 
-      // Noise-rebuilding sliders (debounced 120ms for smooth dragging)
-      [sizeSlider, depthSlider, persistSlider].forEach((slider) => {
-        slider?.addEventListener('input', () => {
-          syncReadouts();
-          scheduleNoiseRebuild();
-        });
-      });
+  paletteSelect?.addEventListener('change', () => {
+    syncReadouts();
+    redrawMap();
+  });
 
-      paletteSelect?.addEventListener('change', () => {
-        syncReadouts();
-        redrawMap();
-      });
+  islandCheck?.addEventListener('change', () => {
+    scheduleNoiseRebuild.cancel();
+    syncReadouts();
+    fieldsDirty = true;
+    redrawMap();
+  });
 
-      islandCheck?.addEventListener('change', () => {
-        scheduleNoiseRebuild.cancel();
-        syncReadouts();
-        fieldsDirty = true;
-        redrawMap();
-      });
+  [hillshadeCheck, contourCheck].forEach((el) => {
+    el?.addEventListener('change', () => {
+      syncReadouts();
+      redrawMap();
+    });
+  });
 
-      [hillshadeCheck, contourCheck].forEach((el) => {
-        el?.addEventListener('change', () => {
-          syncReadouts();
-          redrawMap();
-        });
-      });
+  const handleSeedInput = debounce(() => {
+    if (!seedInput) return;
+    setSeed(seedInput.value);
+    syncReadouts();
+    redrawMap();
+  }, 180);
 
-      const handleSeedInput = debounce(() => {
-        if (!seedInput) return;
-        setSeed(seedInput.value);
-        syncReadouts();
-        redrawMap();
-      }, 180);
+  seedInput?.addEventListener('input', handleSeedInput);
+  seedInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSeedInput.cancel();
+      scheduleNoiseRebuild.cancel();
+      setSeed(seedInput.value);
+      syncReadouts();
+      redrawMap();
+    }
+  });
 
-      seedInput?.addEventListener('input', handleSeedInput);
-      seedInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          handleSeedInput.cancel();
-          scheduleNoiseRebuild.cancel();
-          setSeed(seedInput.value);
-          syncReadouts();
-          redrawMap();
-        }
-      });
+  document.getElementById('paintFrame')?.addEventListener('click', () => {
+    handleSeedInput.cancel();
+    scheduleNoiseRebuild.cancel();
+    setSeed(Math.random().toString(36).slice(2, 8));
+    syncReadouts();
+    redrawMap();
+  });
 
-      document.getElementById('paintFrame')?.addEventListener('click', () => {
-        handleSeedInput.cancel();
-        scheduleNoiseRebuild.cancel();
-        setSeed(Math.random().toString(36).slice(2, 8));
-        syncReadouts();
-        redrawMap();
-      });
+  saveBtn?.addEventListener('click', exportHighResPng);
 
-      saveBtn?.addEventListener('click', exportHighResPng);
-    };
-  }, container);
+  return {
+    canvas,
+    ctx,
+    destroy() {
+      handleSeedInput.cancel();
+      scheduleNoiseRebuild.cancel();
+    },
+  };
 }

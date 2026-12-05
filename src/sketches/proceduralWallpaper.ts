@@ -1,13 +1,16 @@
-import p5 from 'p5';
+import { createFbmNoise2D } from './noise';
 import { createPrng, type SeededRandom } from './prng';
 import {
   CANVAS_SURFACE_HEX,
   createGrainTile,
+  createSketchCanvas,
   debounce,
   formatTimestamp,
   hexToRgba,
-  labelCanvas,
+  readUrlSeed,
+  saveCanvasPng,
   syncUrlSeed,
+  type SketchHandle,
 } from './utils';
 import {
   buildWallpaperRecipe,
@@ -17,6 +20,8 @@ import {
 } from './wallpaperRecipe';
 
 export type AspectRatio = 'square' | '9:16' | '16:9';
+
+type NoiseSampler = (x: number, y?: number) => number;
 
 const ASPECT_DIMENSIONS: Record<AspectRatio, { width: number; height: number }> = {
   square: { width: 2880, height: 2880 },
@@ -34,12 +39,13 @@ const MARCHING_SEGMENTS: Record<number, [number, number][]> = {
 };
 
 function drawAtmosphere(
-  p: p5,
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  noise: NoiseSampler,
   recipe: WallpaperRecipe,
   rng: SeededRandom
 ): void {
-  const { width: w, height: h } = p;
   const unit = Math.min(w, h);
   const { palette, gradientAngle, atmosphere } = recipe;
 
@@ -91,7 +97,7 @@ function drawAtmosphere(
       ctx.beginPath();
       ctx.moveTo(0, h);
       for (let x = 0; x <= w + stepX; x += stepX) {
-        const n = p.noise((x / unit) * freq + l * 3.7, l * 1.9);
+        const n = noise((x / unit) * freq + l * 3.7, l * 1.9);
         ctx.lineTo(x, baseY + (n - 0.5) * 2 * amp);
       }
       ctx.lineTo(w, h);
@@ -106,12 +112,13 @@ function drawAtmosphere(
 }
 
 function drawFlowField(
-  p: p5,
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  noise: NoiseSampler,
   recipe: WallpaperRecipe,
   rng: SeededRandom
 ): void {
-  const { width: w, height: h } = p;
   const unit = Math.min(w, h);
   const { palette, noiseScale, density } = recipe;
   const count = Math.round(520 * density);
@@ -130,7 +137,7 @@ function drawFlowField(
     ctx.beginPath();
     ctx.moveTo(x, y);
     for (let s = 0; s < steps; s++) {
-      const a = p.noise(x * fieldScale, y * fieldScale) * angleRange;
+      const a = noise(x * fieldScale, y * fieldScale) * angleRange;
       x += Math.cos(a) * stepLen;
       y += Math.sin(a) * stepLen;
       ctx.lineTo(x, y);
@@ -144,12 +151,13 @@ function drawFlowField(
 }
 
 function drawTopoContours(
-  p: p5,
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  noise: NoiseSampler,
   recipe: WallpaperRecipe,
   rng: SeededRandom
 ): void {
-  const { width: w, height: h } = p;
   const unit = Math.min(w, h);
   const { palette, noiseScale, density } = recipe;
   const cols = 96;
@@ -165,7 +173,7 @@ function drawTopoContours(
   for (let r = 0; r <= rows; r++) {
     const ny = ((r * cellH) / unit) * freq + oy;
     for (let c = 0; c <= cols; c++) {
-      field[r * stride + c] = p.noise(((c * cellW) / unit) * freq + ox, ny);
+      field[r * stride + c] = noise(((c * cellW) / unit) * freq + ox, ny);
     }
   }
 
@@ -220,12 +228,13 @@ function drawTopoContours(
 }
 
 function drawGeometricGrid(
-  p: p5,
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  noise: NoiseSampler,
   recipe: WallpaperRecipe,
   rng: SeededRandom
 ): void {
-  const { width: w, height: h } = p;
   const unit = Math.min(w, h);
   const { palette, density } = recipe;
   const cell = unit / Math.max(7, Math.round(10 * density));
@@ -239,7 +248,7 @@ function drawGeometricGrid(
   ctx.lineCap = 'round';
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const n = p.noise(c * 0.24, r * 0.24);
+      const n = noise(c * 0.24, r * 0.24);
       if (n < 0.26) continue;
 
       const x = sx + c * cell + gap;
@@ -296,12 +305,13 @@ function drawGeometricGrid(
 }
 
 function drawWaveRibbons(
-  p: p5,
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  noise: NoiseSampler,
   recipe: WallpaperRecipe,
   rng: SeededRandom
 ): void {
-  const { width: w, height: h } = p;
   const unit = Math.min(w, h);
   const { palette, noiseScale, density } = recipe;
   const count = Math.round(18 * density);
@@ -321,8 +331,8 @@ function drawWaveRibbons(
 
     for (let x = -stepX; x <= w + stepX; x += stepX) {
       const u = x / w;
-      const y = cy + Math.sin(u * Math.PI * 2 * freq + phase) * amp * 0.45 + (p.noise(u * noiseScale, i * 0.35) - 0.5) * 2 * amp;
-      const lt = thick * (0.55 + p.noise(u * noiseScale * 1.4, i * 0.7 + 20) * 0.9);
+      const y = cy + Math.sin(u * Math.PI * 2 * freq + phase) * amp * 0.45 + (noise(u * noiseScale, i * 0.35) - 0.5) * 2 * amp;
+      const lt = thick * (0.55 + noise(u * noiseScale * 1.4, i * 0.7 + 20) * 0.9);
       top.push([x, y - lt / 2]);
       bot.push([x, y + lt / 2]);
     }
@@ -344,12 +354,13 @@ function drawWaveRibbons(
 }
 
 function drawSpiralVortex(
-  p: p5,
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  noise: NoiseSampler,
   recipe: WallpaperRecipe,
   rng: SeededRandom
 ): void {
-  const { width: w, height: h } = p;
   const unit = Math.min(w, h);
   const cx = recipe.anchorX * w;
   const cy = recipe.anchorY * h;
@@ -367,7 +378,7 @@ function drawSpiralVortex(
     for (let s = 0; s <= 90; s++) {
       const t = s / 90;
       const r = t * maxR;
-      const wobble = (p.noise(t * noiseScale * 1.4, i * 0.4) - 0.5) * 0.55;
+      const wobble = (noise(t * noiseScale * 1.4, i * 0.4) - 0.5) * 0.55;
       const a = baseAngle + t * twist + wobble;
       const x = cx + Math.cos(a) * r;
       const y = cy + Math.sin(a) * r;
@@ -382,12 +393,13 @@ function drawSpiralVortex(
 }
 
 function drawCrystalline(
-  p: p5,
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  noise: NoiseSampler,
   recipe: WallpaperRecipe,
   rng: SeededRandom
 ): void {
-  const { width: w, height: h } = p;
   const unit = Math.min(w, h);
   const { palette, density, noiseScale } = recipe;
   const cols = Math.max(8, Math.round(11 * density));
@@ -412,7 +424,7 @@ function drawCrystalline(
   const drawTri = (a: [number, number], b: [number, number], c: [number, number]): void => {
     const mx = (a[0] + b[0] + c[0]) / 3;
     const my = (a[1] + b[1] + c[1]) / 3;
-    const n = p.noise((mx / unit) * noiseScale, (my / unit) * noiseScale);
+    const n = noise((mx / unit) * noiseScale, (my / unit) * noiseScale);
     const col = n > 0.72 ? palette.accent : palette.colors[Math.floor(n * palette.colors.length) % palette.colors.length];
     ctx.beginPath();
     ctx.moveTo(a[0], a[1]);
@@ -445,12 +457,13 @@ function drawCrystalline(
 }
 
 function drawHorizonStrata(
-  p: p5,
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  noise: NoiseSampler,
   recipe: WallpaperRecipe,
   rng: SeededRandom
 ): void {
-  const { width: w, height: h } = p;
   const unit = Math.min(w, h);
   const { palette, density, noiseScale } = recipe;
   const bands = Math.max(6, Math.round(9 * density));
@@ -469,7 +482,7 @@ function drawHorizonStrata(
     ctx.beginPath();
     ctx.moveTo(0, y1 + waveAmp * 2);
     for (let x = 0; x <= w + stepX; x += stepX) {
-      const n = p.noise((x / unit) * noiseScale * 0.7, i * 1.3);
+      const n = noise((x / unit) * noiseScale * 0.7, i * 1.3);
       ctx.lineTo(x, y0 + (n - 0.5) * 2 * waveAmp);
     }
     ctx.lineTo(w, y1 + waveAmp * 2);
@@ -486,7 +499,14 @@ function drawHorizonStrata(
 
 const PATTERN_RENDERERS: Record<
   PatternStyle,
-  (p: p5, ctx: CanvasRenderingContext2D, recipe: WallpaperRecipe, rng: SeededRandom) => void
+  (
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    noise: NoiseSampler,
+    recipe: WallpaperRecipe,
+    rng: SeededRandom
+  ) => void
 > = {
   'flow-field': drawFlowField,
   'topo-contours': drawTopoContours,
@@ -498,14 +518,14 @@ const PATTERN_RENDERERS: Record<
 };
 
 function drawMotif(
-  p: p5,
   ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
   recipe: WallpaperRecipe,
   rng: SeededRandom
 ): void {
   if (recipe.motif === 'none') return;
 
-  const { width: w, height: h } = p;
   const unit = Math.min(w, h);
   const cx = recipe.anchorX * w;
   const cy = recipe.anchorY * h;
@@ -645,19 +665,40 @@ function drawMotif(
   ctx.restore();
 }
 
-export function mountProceduralWallpaper(containerId: string): p5 | null {
-  const container = document.getElementById(containerId);
-  if (!container) return null;
+export function mountProceduralWallpaper(containerId: string): SketchHandle | null {
+  const aspectRadios = document.querySelectorAll<HTMLInputElement>('input[name="aspectRatio"]');
+  const seedInput = document.getElementById('seedInput') as HTMLInputElement | null;
+  const randomizeBtn = document.getElementById('randomizeBtn') as HTMLButtonElement | null;
+  const saveBtn = document.getElementById('savePNG') as HTMLButtonElement | null;
+  const messageEl = document.getElementById('message');
 
+  const getSelectedAspect = (): AspectRatio => {
+    const val = document.querySelector<HTMLInputElement>('input[name="aspectRatio"]:checked')?.value;
+    return val === '9:16' || val === '16:9' ? val : 'square';
+  };
+
+  let currentAspect: AspectRatio = getSelectedAspect();
+  const { width: initW, height: initH } = ASPECT_DIMENSIONS[currentAspect];
+
+  const stage = createSketchCanvas(containerId, initW, initH, {
+    label: 'Procedural Wallpaper generative canvas',
+  });
+  if (!stage) return null;
+
+  const { container, canvas, ctx, resize } = stage;
   const { drawGrain } = createGrainTile(256);
 
+  const urlSeed = readUrlSeed();
+  let currentSeed = urlSeed || (seedInput?.value.trim() ?? '');
+  if (urlSeed && seedInput) seedInput.value = urlSeed;
+  container.dataset.aspect = currentAspect;
+
   const drawFinish = (
-    p: p5,
-    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
     recipe: WallpaperRecipe,
     rng: SeededRandom
   ): void => {
-    const { width: w, height: h } = p;
     const maxR = Math.hypot(w, h) * 0.55;
     const vig = ctx.createRadialGradient(w / 2, h / 2, maxR * 0.35, w / 2, h / 2, maxR);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
@@ -668,119 +709,97 @@ export function mountProceduralWallpaper(containerId: string): p5 | null {
     drawGrain(ctx, w, h, recipe.grainAlpha, rng);
   };
 
-  return new p5((p: p5) => {
-    let currentAspect: AspectRatio = 'square';
-    let currentSeed = '';
+  const renderWallpaper = (): void => {
+    const w = canvas.width;
+    const h = canvas.height;
 
-    const aspectRadios = document.querySelectorAll<HTMLInputElement>('input[name="aspectRatio"]');
-    const seedInput = document.getElementById('seedInput') as HTMLInputElement | null;
-    const randomizeBtn = document.getElementById('randomizeBtn') as HTMLButtonElement | null;
-    const saveBtn = document.getElementById('savePNG') as HTMLButtonElement | null;
-    const messageEl = document.getElementById('message');
+    if (!currentSeed) {
+      ctx.fillStyle = CANVAS_SURFACE_HEX;
+      ctx.fillRect(0, 0, w, h);
+      if (messageEl) messageEl.textContent = DEFAULT_MESSAGE;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const unit = Math.min(w, h);
+      ctx.fillStyle = '#cfd3dc';
+      ctx.font = `500 ${Math.round(unit * 0.036)}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText('Type a seed or click Randomize', w / 2, h / 2 - unit * 0.025);
+      ctx.fillStyle = 'rgba(207, 211, 220, 0.68)';
+      ctx.font = `400 ${Math.round(unit * 0.026)}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText(`${w} × ${h} (${currentAspect})`, w / 2, h / 2 + unit * 0.025);
+      ctx.restore();
+      return;
+    }
 
-    const getSelectedAspect = (): AspectRatio => {
-      const val = document.querySelector<HTMLInputElement>('input[name="aspectRatio"]:checked')?.value;
-      return val === '9:16' || val === '16:9' ? val : 'square';
-    };
+    const recipe = buildWallpaperRecipe(currentSeed);
+    if (messageEl) messageEl.textContent = describeRecipe(recipe);
 
-    const applyAspect = (aspect: AspectRatio): void => {
-      currentAspect = aspect;
-      container.dataset.aspect = aspect;
-      const { width, height } = ASPECT_DIMENSIONS[aspect];
-      p.resizeCanvas(width, height);
-      p.redraw();
-    };
+    const noise = createFbmNoise2D(recipe.seedInt, recipe.noiseOctaves, recipe.noiseFalloff);
 
-    const handleSeedInput = debounce(() => {
-      if (!seedInput) return;
+    drawAtmosphere(ctx, w, h, noise, recipe, createPrng(recipe.seedInt ^ 0x13579bdf));
+    PATTERN_RENDERERS[recipe.pattern](ctx, w, h, noise, recipe, createPrng(recipe.seedInt ^ 0x2468ace0));
+    drawMotif(ctx, w, h, recipe, createPrng(recipe.seedInt ^ 0x55aa55aa));
+    drawFinish(w, h, recipe, createPrng(recipe.seedInt ^ 0x9e3779b9));
+  };
+
+  const applyAspect = (aspect: AspectRatio): void => {
+    currentAspect = aspect;
+    container.dataset.aspect = aspect;
+    const { width, height } = ASPECT_DIMENSIONS[aspect];
+    resize(width, height);
+    renderWallpaper();
+  };
+
+  const handleSeedInput = debounce(() => {
+    if (!seedInput) return;
+    currentSeed = seedInput.value.trim();
+    syncUrlSeed(currentSeed);
+    renderWallpaper();
+  }, 180);
+
+  const randomize = (): void => {
+    handleSeedInput.cancel();
+    currentSeed = Math.random().toString(36).slice(2, 10);
+    if (seedInput) seedInput.value = currentSeed;
+    syncUrlSeed(currentSeed);
+    renderWallpaper();
+  };
+
+  aspectRadios.forEach((radio) =>
+    radio.addEventListener('change', () => {
+      if (radio.checked) applyAspect(getSelectedAspect());
+    })
+  );
+
+  seedInput?.addEventListener('input', handleSeedInput);
+
+  seedInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSeedInput.cancel();
       currentSeed = seedInput.value.trim();
       syncUrlSeed(currentSeed);
-      p.redraw();
-    }, 180);
+      renderWallpaper();
+    }
+  });
 
-    const randomize = (): void => {
-      handleSeedInput.cancel();
-      currentSeed = Math.random().toString(36).slice(2, 10);
-      if (seedInput) seedInput.value = currentSeed;
-      syncUrlSeed(currentSeed);
-      p.redraw();
-    };
+  randomizeBtn?.addEventListener('click', randomize);
 
-    p.setup = () => {
-      const urlSeed = new URLSearchParams(window.location.search).get('seed')?.trim() ?? '';
-      currentAspect = getSelectedAspect();
-      currentSeed = urlSeed || (seedInput?.value.trim() ?? '');
-      if (urlSeed && seedInput) seedInput.value = urlSeed;
-      container.dataset.aspect = currentAspect;
+  saveBtn?.addEventListener('click', () => {
+    const safeSeed = currentSeed
+      ? currentSeed.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24)
+      : 'blank';
+    saveCanvasPng(
+      canvas,
+      `procedural-wallpaper_${safeSeed}_${currentAspect.replace(':', 'x')}_${formatTimestamp()}.png`
+    );
+  });
 
-      const { width, height } = ASPECT_DIMENSIONS[currentAspect];
-      p.createCanvas(width, height);
-      p.pixelDensity(1);
-      p.noLoop();
-      labelCanvas(p.drawingContext as CanvasRenderingContext2D, 'Procedural Wallpaper generative canvas');
+  renderWallpaper();
 
-      aspectRadios.forEach((radio) =>
-        radio.addEventListener('change', () => {
-          if (radio.checked) applyAspect(getSelectedAspect());
-        })
-      );
-
-      seedInput?.addEventListener('input', handleSeedInput);
-
-      seedInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          handleSeedInput.cancel();
-          currentSeed = seedInput.value.trim();
-          syncUrlSeed(currentSeed);
-          p.redraw();
-        }
-      });
-
-      randomizeBtn?.addEventListener('click', randomize);
-
-      saveBtn?.addEventListener('click', () => {
-        const safeSeed = currentSeed
-          ? currentSeed.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24)
-          : 'blank';
-        p.saveCanvas(
-          `procedural-wallpaper_${safeSeed}_${currentAspect.replace(':', 'x')}_${formatTimestamp()}`,
-          'png'
-        );
-      });
-
-      p.redraw();
-    };
-
-    p.draw = () => {
-      if (!currentSeed) {
-        p.background(CANVAS_SURFACE_HEX);
-        if (messageEl) messageEl.textContent = DEFAULT_MESSAGE;
-        p.push();
-        p.fill('#cfd3dc');
-        p.noStroke();
-        p.textAlign(p.CENTER, p.CENTER);
-        const unit = Math.min(p.width, p.height);
-        p.textSize(unit * 0.036);
-        p.text('Type a seed or click Randomize', p.width / 2, p.height / 2 - unit * 0.025);
-        p.fill('rgba(207, 211, 220, 0.68)');
-        p.textSize(unit * 0.026);
-        p.text(`${p.width} × ${p.height} (${currentAspect})`, p.width / 2, p.height / 2 + unit * 0.025);
-        p.pop();
-        return;
-      }
-
-      const recipe = buildWallpaperRecipe(currentSeed);
-      if (messageEl) messageEl.textContent = describeRecipe(recipe);
-
-      p.noiseSeed(recipe.seedInt);
-      p.noiseDetail(recipe.noiseOctaves, recipe.noiseFalloff);
-
-      const ctx = p.drawingContext as CanvasRenderingContext2D;
-      drawAtmosphere(p, ctx, recipe, createPrng(recipe.seedInt ^ 0x13579bdf));
-      PATTERN_RENDERERS[recipe.pattern](p, ctx, recipe, createPrng(recipe.seedInt ^ 0x2468ace0));
-      drawMotif(p, ctx, recipe, createPrng(recipe.seedInt ^ 0x55aa55aa));
-      drawFinish(p, ctx, recipe, createPrng(recipe.seedInt ^ 0x9e3779b9));
-    };
-  }, container);
+  return {
+    canvas,
+    ctx,
+    destroy: () => handleSeedInput.cancel(),
+  };
 }

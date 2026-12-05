@@ -1,43 +1,32 @@
-# Astro Starter Kit: Minimal
+# Visualizing Visuals
 
-```sh
-npm create astro@latest -- --template minimal
-```
+Interactive creative-coding portfolio, generative Canvas 2D sketches, and browser games at [visualizingvisuals.com](https://visualizingvisuals.com).
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Stack
 
-## 🚀 Project Structure
+- **Astro + Vite + TypeScript** — static site deployed automatically to GitHub Pages via `.github/workflows/deploy.yml` on push to `main`.
+- **Native HTML5 Canvas 2D** — all 12 visualizations run directly on `<canvas>` (`src/sketches/utils.ts` + `src/sketches/noise.ts`).
+- **Modular Game Engine (`src/game-engine/`)** — opt-in, genre-agnostic building blocks (`loop`, `viewport`, `input`, `audio`, `overlay`, `leaderboard`, `physics2d`, and opt-in `render3d/`).
+- **Cloudflare Worker + KV** — multi-game leaderboard backend in `workers/pinball-leaderboard/` (supports `?game=<slug>`).
 
-Inside of your Astro project, you'll see the following folders and files:
+## Commands
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+| Command | Action |
+| :--- | :--- |
+| `npm run dev` | Start local dev server at `http://localhost:4321` |
+| `npm run build` | Build production static site into `dist/` |
+| `npm run preview` | Preview the built `dist/` site locally |
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Adding a New Visualization
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+1. Create `src/sketches/<name>.ts` exporting `mount<Name>(containerId: string): SketchHandle | null`.
+   - Use `createSketchCanvas`, `createAnimationLoop`, and `bindSaveCanvas` from `./utils`, and `createPerlin2D` / `createFbmNoise2D` from `./noise`.
+2. Create `src/pages/visualizations/<slug>/index.astro` using `SketchLayout.astro` and call `mount<Name>('canvas-container')`.
+3. Add a `.webp` icon in `public/assets/canvas-icons/` and register it in `src/data/projects.ts`.
 
-Any static assets, like images, can be placed in the `public/` directory.
+## Adding a New Game
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+1. Create `src/pages/games/<slug>/index.astro` using `GameLayout.astro` (pass `aspectRatio`, optional `leaderboard={true}`, and `slot="hud"` / `slot="actions"`).
+2. Create `src/games/<slug>/index.ts` importing only the `src/game-engine/` modules you need (`loop`, `viewport`, `input`, `audio`, `overlay`, `leaderboard`, `physics2d`, and `render3d/` only if 3D).
+3. Add its icon and route entry to `games` in `src/data/projects.ts`.
+4. Run `npm run build` to verify zero errors before pushing.

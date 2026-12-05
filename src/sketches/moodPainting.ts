@@ -1,13 +1,14 @@
-import p5 from 'p5';
+import { createFbmNoise2D } from './noise';
 import { createPrng, type SeededRandom } from './prng';
 import {
   bindSaveCanvas,
   clamp,
   createGrainTile,
+  createSketchCanvas,
   hexToRgba,
   hsbToHex,
-  labelCanvas,
   lerp,
+  type SketchHandle,
 } from './utils';
 
 const CANVAS_SIZE = 2048;
@@ -135,7 +136,7 @@ function drawBlooms(
 }
 
 function drawBrushwork(
-  p: p5,
+  noise: (x: number, y?: number) => number,
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
@@ -167,7 +168,7 @@ function drawBrushwork(
     ctx.moveTo(x, y);
 
     for (let s = 1; s <= segments; s++) {
-      const n = p.noise(i * 1.7 + s * 0.08 * noiseFreq, m.tension * 3.1 + 10);
+      const n = noise(i * 1.7 + s * 0.08 * noiseFreq, m.tension * 3.1 + 10);
       const turn = (n - 0.5) * Math.PI * jitter;
       const a = baseAngle + turn;
       x += Math.cos(a) * stepLen;
@@ -262,14 +263,16 @@ function drawForms(
   ctx.restore();
 }
 
-export function mountMoodPainting(containerId: string): p5 | null {
-  const container = document.getElementById(containerId);
-  if (!container) return null;
+export function mountMoodPainting(containerId: string): SketchHandle | null {
+  const stage = createSketchCanvas(containerId, CANVAS_SIZE, CANVAS_SIZE, {
+    label: 'Mood Painting generative artwork',
+  });
+  if (!stage) return null;
 
+  const { canvas, ctx } = stage;
   const { drawGrain } = createGrainTile(256);
 
   const drawCanvasFinish = (
-    ctx: CanvasRenderingContext2D,
     w: number,
     h: number,
     pal: MoodPalette,
@@ -287,90 +290,84 @@ export function mountMoodPainting(containerId: string): p5 | null {
     drawGrain(ctx, w, h, Math.round(lerp(18, 9, m.clarity)), rng);
   };
 
-  return new p5((p: p5) => {
-    let ctx: CanvasRenderingContext2D | null = null;
-    let compositionSeed = (Math.random() * 0xffffffff) >>> 0;
-    const mood: MoodState = {
-      tone: 0.5,
-      warmth: 0.5,
-      energy: 0.5,
-      clarity: 0.5,
-      tension: 0.35,
-    };
+  let compositionSeed = (Math.random() * 0xffffffff) >>> 0;
+  const mood: MoodState = {
+    tone: 0.5,
+    warmth: 0.5,
+    energy: 0.5,
+    clarity: 0.5,
+    tension: 0.35,
+  };
 
-    const messageEl = document.getElementById('message');
-    const axisControls = AXES.map((axis) => ({
-      axis,
-      input: document.getElementById(axis.id) as HTMLInputElement | null,
-      valueEl: document.getElementById(axis.valueId),
-    }));
+  const messageEl = document.getElementById('message');
+  const axisControls = AXES.map((axis) => ({
+    axis,
+    input: document.getElementById(axis.id) as HTMLInputElement | null,
+    valueEl: document.getElementById(axis.valueId),
+  }));
 
-    const syncFromControls = (): void => {
-      for (const { axis, input, valueEl } of axisControls) {
-        const parsed = parseInt(input?.value ?? '', 10);
-        const raw = clamp(Number.isNaN(parsed) ? 50 : parsed, 0, 100);
-        const norm = raw / 100;
-        mood[axis.key] = norm;
-        const word = wordFor(norm, axis.words);
-        if (valueEl) valueEl.textContent = word;
-        input?.setAttribute('aria-valuetext', `${word} (${raw}%)`);
-      }
+  const syncFromControls = (): void => {
+    for (const { axis, input, valueEl } of axisControls) {
+      const parsed = parseInt(input?.value ?? '', 10);
+      const raw = clamp(Number.isNaN(parsed) ? 50 : parsed, 0, 100);
+      const norm = raw / 100;
+      mood[axis.key] = norm;
+      const word = wordFor(norm, axis.words);
+      if (valueEl) valueEl.textContent = word;
+      input?.setAttribute('aria-valuetext', `${word} (${raw}%)`);
+    }
 
-      if (messageEl) {
-        const toneWord = wordFor(mood.tone, AXES[0].words);
-        const warmthWord = wordFor(mood.warmth, AXES[1].words);
-        const tensionWord = wordFor(mood.tension, AXES[4].words);
-        messageEl.textContent = `${toneWord} · ${warmthWord} · ${tensionWord}`;
-      }
-    };
+    if (messageEl) {
+      const toneWord = wordFor(mood.tone, AXES[0].words);
+      const warmthWord = wordFor(mood.warmth, AXES[1].words);
+      const tensionWord = wordFor(mood.tension, AXES[4].words);
+      messageEl.textContent = `${toneWord} · ${warmthWord} · ${tensionWord}`;
+    }
+  };
 
-    const randomizeMood = (): void => {
-      compositionSeed = (Math.random() * 0xffffffff) >>> 0;
-      for (const { input } of axisControls) {
-        if (input) input.value = String(Math.floor(Math.random() * 101));
-      }
+  const renderPainting = (): void => {
+    const w = canvas.width;
+    const h = canvas.height;
+    const pal = buildMoodPalette(mood);
+    const noise = createFbmNoise2D(compositionSeed, 3, 0.5);
+
+    drawGround(ctx, w, h, pal, mood, createPrng(compositionSeed ^ 0x11111111));
+    drawBlooms(ctx, w, h, pal, mood, createPrng(compositionSeed ^ 0x22222222));
+    drawBrushwork(noise, ctx, w, h, pal, mood, createPrng(compositionSeed ^ 0x33333333));
+    drawForms(ctx, w, h, pal, mood, createPrng(compositionSeed ^ 0x44444444));
+    drawCanvasFinish(w, h, pal, mood, createPrng(compositionSeed ^ 0x55555555));
+  };
+
+  const randomizeMood = (): void => {
+    compositionSeed = (Math.random() * 0xffffffff) >>> 0;
+    for (const { input } of axisControls) {
+      if (input) input.value = String(Math.floor(Math.random() * 101));
+    }
+    syncFromControls();
+    renderPainting();
+  };
+
+  for (const { input } of axisControls) {
+    input?.addEventListener('input', () => {
       syncFromControls();
-      p.redraw();
-    };
+      renderPainting();
+    });
+  }
 
-    p.setup = () => {
-      p.createCanvas(CANVAS_SIZE, CANVAS_SIZE);
-      p.pixelDensity(1);
-      p.noLoop();
-      ctx = p.drawingContext as CanvasRenderingContext2D;
-      labelCanvas(ctx, 'Mood Painting generative artwork');
+  document.getElementById('paintFrame')?.addEventListener('click', () => {
+    compositionSeed = (Math.random() * 0xffffffff) >>> 0;
+    renderPainting();
+  });
 
-      for (const { input } of axisControls) {
-        input?.addEventListener('input', () => {
-          syncFromControls();
-          p.redraw();
-        });
-      }
+  document.getElementById('randomMood')?.addEventListener('click', randomizeMood);
+  bindSaveCanvas(canvas, 'savePNG', 'mood-painting');
 
-      document.getElementById('paintFrame')?.addEventListener('click', () => {
-        compositionSeed = (Math.random() * 0xffffffff) >>> 0;
-        p.redraw();
-      });
+  syncFromControls();
+  renderPainting();
 
-      document.getElementById('randomMood')?.addEventListener('click', randomizeMood);
-      bindSaveCanvas(p, 'savePNG', 'mood-painting');
-
-      syncFromControls();
-      p.redraw();
-    };
-
-    p.draw = () => {
-      if (!ctx) return;
-
-      const pal = buildMoodPalette(mood);
-      p.noiseSeed(compositionSeed);
-      p.noiseDetail(3, 0.5);
-
-      drawGround(ctx, p.width, p.height, pal, mood, createPrng(compositionSeed ^ 0x11111111));
-      drawBlooms(ctx, p.width, p.height, pal, mood, createPrng(compositionSeed ^ 0x22222222));
-      drawBrushwork(p, ctx, p.width, p.height, pal, mood, createPrng(compositionSeed ^ 0x33333333));
-      drawForms(ctx, p.width, p.height, pal, mood, createPrng(compositionSeed ^ 0x44444444));
-      drawCanvasFinish(ctx, p.width, p.height, pal, mood, createPrng(compositionSeed ^ 0x55555555));
-    };
-  }, container);
+  return {
+    canvas,
+    ctx,
+    destroy: () => {},
+  };
 }

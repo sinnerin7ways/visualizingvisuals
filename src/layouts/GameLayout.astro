@@ -1,0 +1,151 @@
+---
+import '../styles/game-shell.css';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  heading: string;
+  message: string;
+  description?: string;
+  aspectRatio?: string;
+  maxWidth?: string;
+  minHeight?: string;
+  pixelated?: boolean;
+  leaderboard?: boolean;
+  leaderboardTitle?: string;
+  gameOverModal?: boolean;
+  gameOverEyebrow?: string;
+}
+
+const {
+  title,
+  heading,
+  message,
+  description = message,
+  aspectRatio = '16 / 9',
+  maxWidth = '540px',
+  minHeight = '420px',
+  pixelated = false,
+  leaderboard = false,
+  leaderboardTitle = 'Top 10',
+  gameOverModal = leaderboard,
+  gameOverEyebrow = 'GAME OVER',
+} = Astro.props;
+
+const hasHud = Astro.slots.has('hud');
+const hasActions = Astro.slots.has('actions');
+const hasExtra = Astro.slots.has('extra');
+const hasControls = hasHud || hasActions || hasExtra || leaderboard;
+---
+
+<BaseLayout title={title} description={description}>
+  <h1 class="page-title">{heading}</h1>
+  <section class="page-intro">
+    <p id="message" aria-live="polite">{message}</p>
+  </section>
+
+  <div
+    class:list={[
+      'sketch-workspace',
+      'game-shell',
+      { 'sketch-workspace--with-controls': hasControls },
+    ]}
+    style={`--game-aspect: ${aspectRatio}; --game-max-width: ${maxWidth}; --game-min-height: ${minHeight};`}
+  >
+    <div
+      id="canvas-container"
+      class:list={[
+        'canvas-stage',
+        'canvas-stage--interactive',
+        { 'canvas-stage--pixelated': pixelated },
+      ]}
+    >
+    </div>
+
+    {
+      hasControls && (
+        <div class="controls-panel" id="img-controls">
+          {hasHud && <slot name="hud" />}
+          {hasActions && <slot name="actions" />}
+          {hasExtra && <slot name="extra" />}
+
+          {leaderboard && (
+            <section class="game-lb" aria-label="High Score Leaderboard">
+              <header class="game-lb__header">
+                <h2 class="game-lb__title">{leaderboardTitle}</h2>
+                <span id="gameLeaderboardSource" class="game-lb__badge" data-source="local">
+                  Local Board
+                </span>
+              </header>
+              <ol id="gameLeaderboardList" class="game-lb__list"></ol>
+            </section>
+          )}
+        </div>
+      )
+    }
+  </div>
+
+  {
+    gameOverModal && (
+      <div
+        id="gameModal"
+        class="game-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gameModalTitle"
+        hidden
+      >
+        <div class="game-modal__card">
+          <p class="game-modal__eyebrow">{gameOverEyebrow}</p>
+          <h2 id="gameModalTitle" class="game-modal__score">
+            <span id="gameModalScore">0</span>
+          </h2>
+          <p id="gameModalSubtitle" class="game-modal__subtitle">
+            New High Score! Enter 3–4 initials for the board.
+          </p>
+
+          <div id="gameInitialPicker" class="game-picker">
+            <div class="game-slots" role="group" aria-label="3 to 4 character arcade tag">
+              {[0, 1, 2, 3].map((idx) => (
+                <div class="game-slot">
+                  <button
+                    type="button"
+                    class="game-slot__btn"
+                    data-slot={idx}
+                    data-dir="1"
+                    aria-label={`Next character for slot ${idx + 1}`}
+                  >
+                    &#9650;
+                  </button>
+                  <div class="game-slot__char" tabindex="0">
+                    {idx === 3 ? '—' : 'A'}
+                  </div>
+                  <button
+                    type="button"
+                    class="game-slot__btn"
+                    data-slot={idx}
+                    data-dir="-1"
+                    aria-label={`Previous character for slot ${idx + 1}`}
+                  >
+                    &#9660;
+                  </button>
+                </div>
+              ))}
+            </div>
+            <p class="game-picker__hint">Type on keyboard or tap arrows (4th slot optional)</p>
+            <p id="gameModalError" class="game-picker__error" role="alert"></p>
+          </div>
+
+          <div class="game-modal__actions">
+            <button id="submitScoreBtn" class="btn game-btn-primary" type="button">
+              Save Score
+            </button>
+            <button id="playAgainBtn" class="btn" type="button">
+              Play Again
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+</BaseLayout>

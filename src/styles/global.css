@@ -310,7 +310,7 @@ main {
   }
 }
 
-/* 6. Reusable p5.js Canvas Stage & Sketch Workspace */
+/* 6. Reusable Canvas Stage & Sketch Workspace */
 .sketch-workspace {
   width: 100%;
   display: flex;
@@ -335,10 +335,10 @@ main {
   margin: 0;
 }
 
-/* p5.js sets inline width/height on <canvas>; !important keeps it responsive */
+/* Keep fixed-resolution <canvas> elements responsive inside the stage */
 .canvas-stage canvas {
-  width: 100% !important;
-  height: auto !important;
+  width: 100%;
+  height: auto;
   max-width: 540px;
   display: block;
   border-radius: var(--radius-lg);

@@ -9,12 +9,20 @@ interface LeaderboardEntry {
   createdAt: string;
 }
 
-const KV_SCORES_KEY = 'top_scores_v2';
+const DEFAULT_GAME_ID = 'space-pinball';
+const DEFAULT_KV_SCORES_KEY = 'top_scores_v2';
 const KV_BLOCKED_KEY = 'blocked_tags_v1';
 const MAX_ENTRIES = 10;
 const MAX_SCORE = 25_000_000;
 const RATE_LIMIT_WINDOW_SEC = 60;
 const RATE_LIMIT_MAX_REQUESTS = 5;
+
+function resolveGameScoresKey(url: URL): string | null {
+  const raw = url.searchParams.get('game')?.trim().toLowerCase() ?? '';
+  if (!raw || raw === DEFAULT_GAME_ID) return DEFAULT_KV_SCORES_KEY;
+  if (!/^[a-z0-9-]{2,32}$/.test(raw)) return null;
+  return `top_scores_${raw}_v1`;
+}
 
 function isAllowedOrigin(origin: string | null): boolean {
   if (!origin) return true;
@@ -50,8 +58,8 @@ function jsonResponse(body: unknown, status: number, origin: string | null): Res
   });
 }
 
-async function readScores(kv: KVNamespace): Promise<LeaderboardEntry[]> {
-  const raw = await kv.get(KV_SCORES_KEY, 'json');
+async function readScores(kv: KVNamespace, scoresKey: string): Promise<LeaderboardEntry[]> {
+  const raw = await kv.get(scoresKey, 'json');
   if (Array.isArray(raw)) {
     return raw as LeaderboardEntry[];
   }
@@ -72,12 +80,21 @@ function sortAndTrim(entries: LeaderboardEntry[]): LeaderboardEntry[] {
 
 async function checkRateLimit(kv: KVNamespace, keySuffix: string): Promise<boolean> {
   const key = `rl:${keySuffix}`;
-  const currentRaw = await kv.get(key);
-  const count = currentRaw ? parseInt(currentRaw, 10) || 0 : 0;
-  if (count >= RATE_LIMIT_MAX_REQUESTS) {
+  const now = Date.now();
+  const raw = await kv.get<{ count?: number; resetAt?: number }>(key, 'json');
+  const active =
+    raw && typeof raw.resetAt === 'number' && raw.resetAt > now
+      ? { count: typeof raw.count === 'number' ? raw.count : 0, resetAt: raw.resetAt }
+      : { count: 0, resetAt: now + RATE_LIMIT_WINDOW_SEC * 1000 };
+
+  if (active.count >= RATE_LIMIT_MAX_REQUESTS) {
     return false;
   }
-  await kv.put(key, String(count + 1), { expirationTtl: RATE_LIMIT_WINDOW_SEC });
+
+  const remainingSec = Math.max(60, Math.ceil((active.resetAt - now) / 1000));
+  await kv.put(key, JSON.stringify({ count: active.count + 1, resetAt: active.resetAt }), {
+    expirationTtl: remainingSec,
+  });
   return true;
 }
 
@@ -94,8 +111,13 @@ export default {
       return jsonResponse({ error: 'Not found' }, 404, origin);
     }
 
+    const scoresKey = resolveGameScoresKey(url);
+    if (!scoresKey) {
+      return jsonResponse({ error: 'Invalid game identifier.' }, 400, origin);
+    }
+
     if (request.method === 'GET') {
-      const entries = sortAndTrim(await readScores(env.LEADERBOARD_KV));
+      const entries = sortAndTrim(await readScores(env.LEADERBOARD_KV, scoresKey));
       return jsonResponse({ entries }, 200, origin);
     }
 
@@ -134,7 +156,7 @@ export default {
         return jsonResponse({ error: 'Invalid score value.' }, 400, origin);
       }
 
-      const existing = await readScores(env.LEADERBOARD_KV);
+      const existing = await readScores(env.LEADERBOARD_KV, scoresKey);
       const entry: LeaderboardEntry = {
         id: crypto.randomUUID(),
         tag: rawTag,
@@ -143,7 +165,7 @@ export default {
       };
 
       const updated = sortAndTrim([...existing, entry]);
-      await env.LEADERBOARD_KV.put(KV_SCORES_KEY, JSON.stringify(updated));
+      await env.LEADERBOARD_KV.put(scoresKey, JSON.stringify(updated));
 
       return jsonResponse({ entry, entries: updated }, 201, origin);
     }

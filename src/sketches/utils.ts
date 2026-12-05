@@ -1,4 +1,3 @@
-import type p5 from 'p5';
 import type { SeededRandom } from './prng';
 
 export type RgbTuple = [number, number, number];
@@ -67,13 +66,6 @@ export function getInputInt(id: string, fallback: number): number {
   return Number.isNaN(parsed) ? fallback : parsed;
 }
 
-/** Wires a button click handler to save the p5 canvas as a timestamped PNG. */
-export function bindSaveCanvas(p: p5, buttonId: string, prefix: string): void {
-  document.getElementById(buttonId)?.addEventListener('click', () => {
-    p.saveCanvas(`${prefix}_${formatTimestamp()}`, 'png');
-  });
-}
-
 /** Sets accessible role and label attributes on a sketch's <canvas> element. */
 export function labelCanvas(
   ctx: CanvasRenderingContext2D,
@@ -82,6 +74,169 @@ export function labelCanvas(
 ): void {
   ctx.canvas.setAttribute('role', role);
   ctx.canvas.setAttribute('aria-label', label);
+}
+
+export interface SketchHandle {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  destroy: () => void;
+}
+
+export interface SketchCanvasOptions {
+  label?: string;
+  role?: 'img' | 'application';
+  pixelated?: boolean;
+}
+
+export interface SketchCanvas {
+  container: HTMLElement;
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  resize: (width: number, height: number) => void;
+}
+
+/**
+ * Mounts a native 2D <canvas> inside `containerId` with crisp 1:1 logical pixel backing
+ * and accessible labeling. Replaces `new p5(...)` + `p.createCanvas(...)`.
+ */
+export function createSketchCanvas(
+  containerId: string,
+  width: number,
+  height: number,
+  options: SketchCanvasOptions = {}
+): SketchCanvas | null {
+  const container = document.getElementById(containerId);
+  if (!container) return null;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  if (options.pixelated) {
+    ctx.imageSmoothingEnabled = false;
+  }
+  if (options.label) {
+    labelCanvas(ctx, options.label, options.role ?? 'img');
+  }
+
+  container.replaceChildren(canvas);
+
+  const resize = (nextWidth: number, nextHeight: number): void => {
+    canvas.width = nextWidth;
+    canvas.height = nextHeight;
+    if (options.pixelated) {
+      ctx.imageSmoothingEnabled = false;
+    }
+  };
+
+  return { container, canvas, ctx, resize };
+}
+
+/** Downloads a <canvas> element as a PNG file. */
+export function saveCanvasPng(canvas: HTMLCanvasElement, filename: string): void {
+  const link = document.createElement('a');
+  link.download = filename.endsWith('.png') ? filename : `${filename}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+/** Wires a button click handler to save a <canvas> as a timestamped PNG. */
+export function bindSaveCanvas(
+  canvas: HTMLCanvasElement,
+  buttonId: string,
+  prefix: string
+): void {
+  document.getElementById(buttonId)?.addEventListener('click', () => {
+    saveCanvasPng(canvas, `${prefix}_${formatTimestamp()}.png`);
+  });
+}
+
+export interface AnimationLoop {
+  start: () => void;
+  stop: () => void;
+  isRunning: () => boolean;
+  getFrameCount: () => number;
+}
+
+/**
+ * Lightweight requestAnimationFrame loop controller with optional FPS capping.
+ * Replaces `p.loop()` / `p.noLoop()` / `p.frameRate()`.
+ */
+export function createAnimationLoop(
+  onFrame: (frameCount: number, now: number) => void,
+  options: { fps?: number } = {}
+): AnimationLoop {
+  let rafId: number | null = null;
+  let running = false;
+  let frameCount = 0;
+  let lastTick = 0;
+  const minInterval = options.fps ? 1000 / options.fps : 0;
+
+  const tick = (now: number): void => {
+    if (!running) return;
+    rafId = window.requestAnimationFrame(tick);
+
+    if (minInterval > 0 && lastTick !== 0 && now - lastTick < minInterval) {
+      return;
+    }
+    lastTick = now;
+    frameCount++;
+    onFrame(frameCount, now);
+  };
+
+  return {
+    start() {
+      if (running) return;
+      running = true;
+      lastTick = 0;
+      rafId = window.requestAnimationFrame(tick);
+    },
+    stop() {
+      running = false;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    },
+    isRunning() {
+      return running;
+    },
+    getFrameCount() {
+      return frameCount;
+    },
+  };
+}
+
+/** Loads a single image from a URL and resolves once decoded. */
+export function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+    img.src = src;
+  });
+}
+
+/** Loads a named map of image URLs in parallel. */
+export async function loadImages<T extends Record<string, string>>(
+  sources: T
+): Promise<Record<keyof T, HTMLImageElement>> {
+  const entries = await Promise.all(
+    (Object.keys(sources) as (keyof T)[]).map(async (key) => {
+      const img = await loadImage(sources[key]);
+      return [key, img] as const;
+    })
+  );
+  return Object.fromEntries(entries) as Record<keyof T, HTMLImageElement>;
+}
+
+/** Reads the `?seed=` query parameter from the current URL, trimmed. */
+export function readUrlSeed(): string {
+  return new URLSearchParams(window.location.search).get('seed')?.trim() ?? '';
 }
 
 /** Syncs a `?seed=...` query parameter into the browser URL without adding a history entry. */
