@@ -1,4 +1,6 @@
 ---
+import Logo from "./Logo.astro";
+
 interface NavItem {
     label: string;
     href: string;
@@ -28,12 +30,7 @@ const currentPath = Astro.url.pathname;
             aria-controls="site-dropdown"
             aria-label="Toggle navigation menu"
         >
-            <img
-                src="/assets/favicon/vv-ico-white.png"
-                alt=""
-                width="38"
-                height="38"
-            />
+            <Logo size={36} class="menu-logo" />
             <svg
                 class="menu-caret"
                 viewBox="0 0 12 8"
@@ -83,11 +80,9 @@ const currentPath = Astro.url.pathname;
         transition: transform var(--ease-fast), color var(--ease-fast);
     }
 
-    .menu-btn img {
-        width: 38px;
-        height: 38px;
-        object-fit: contain;
+    .menu-logo {
         display: block;
+        flex-shrink: 0;
     }
 
     .menu-caret {
