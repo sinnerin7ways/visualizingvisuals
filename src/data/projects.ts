@@ -13,6 +13,12 @@ export const homeLinks: ProjectLink[] = [
     alt: 'Code Visuals',
   },
   {
+    title: 'Games',
+    href: '/games/',
+    icon: '/assets/page-icons/games-icon.svg',
+    alt: 'Games',
+  },
+  {
     title: 'Videos',
     href: '/videos/',
     icon: '/assets/page-icons/videos-icon.png',
@@ -26,13 +32,16 @@ export const homeLinks: ProjectLink[] = [
   },
 ];
 
-export const visualizations: ProjectLink[] = [
+export const games: ProjectLink[] = [
   {
     title: 'Space Pinball',
-    href: '/visualizations/space-pinball/',
+    href: '/games/space-pinball/',
     icon: '/assets/canvas-icons/space-pinball-ico.svg',
     alt: 'Space Pinball',
   },
+];
+
+export const visualizations: ProjectLink[] = [
   {
     title: "Conway's Game of Life",
     href: '/visualizations/game-of-life/',

@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectIconGrid from '../../components/ProjectIconGrid.astro';
+import { games } from '../../data/projects';
+
+const sortedGames = [...games].sort((a, b) => a.title.localeCompare(b.title));
+---
+
+<BaseLayout title="Visuals: Games">
+  <h1 class="page-title">Games</h1>
+  <section class="page-intro">
+    <p>Interactive browser games built in code.</p>
+  </section>
+
+  <ProjectIconGrid items={sortedGames} />
+</BaseLayout>
