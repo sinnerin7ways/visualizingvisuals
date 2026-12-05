@@ -1,0 +1,160 @@
+---
+import '../../../../styles/across.css';
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Visuals: Across"
+  description="Solve today's 5x5 mini crossword puzzle."
+>
+  <h1 class="page-title">Across</h1>
+  <section class="page-intro">
+    <p>Solve today's 5×5 mini crossword puzzle.</p>
+  </section>
+
+  <div id="across-app" class="across-shell">
+    <div id="across-toast" class="across-toast" role="status" aria-live="polite"></div>
+
+    <header class="across-toolbar">
+      <div class="across-meta">
+        <span id="across-puzzle-meta">Loading…</span>
+        <span id="across-timer" class="across-timer" aria-label="Elapsed time">0:00</span>
+        <span id="across-source-badge" class="across-badge" data-source="local">
+          Local Daily
+        </span>
+      </div>
+
+      <div class="across-actions">
+        <button id="across-check-word-btn" class="across-btn" type="button">
+          Check Word
+        </button>
+        <button id="across-check-all-btn" class="across-btn" type="button">
+          Check All
+        </button>
+        <button id="across-reveal-btn" class="across-btn" type="button">
+          Reveal
+        </button>
+        <button id="across-mute-btn" class="across-btn" type="button" aria-pressed="true">
+          Sound: On
+        </button>
+        <button id="across-stats-btn" class="across-btn" type="button">
+          Stats
+        </button>
+      </div>
+    </header>
+
+    <div class="across-clue-bar" aria-live="polite">
+      <button
+        id="across-prev-clue"
+        class="across-clue-nav"
+        type="button"
+        aria-label="Previous clue"
+      >
+        ‹
+      </button>
+      <div class="across-clue-bar__body">
+        <span id="across-active-clue-label" class="across-clue-bar__tag"></span>
+        <span id="across-active-clue-text" class="across-clue-bar__text"></span>
+      </div>
+      <button
+        id="across-next-clue"
+        class="across-clue-nav"
+        type="button"
+        aria-label="Next clue"
+      >
+        ›
+      </button>
+    </div>
+
+    <div class="across-workspace">
+      <div class="across-board-col">
+        <div
+          id="across-board"
+          class="across-board"
+          role="grid"
+          aria-label="Across 5 by 5 crossword board"
+        >
+        </div>
+
+        <div
+          id="across-keyboard"
+          class="across-keyboard"
+          role="group"
+          aria-label="On-screen keyboard"
+        >
+        </div>
+      </div>
+
+      <div class="across-clues-col">
+        <section class="across-clue-panel" aria-label="Across clues">
+          <h2 class="across-clue-panel__title">Across</h2>
+          <div id="across-clues-across" class="across-clue-list"></div>
+        </section>
+        <section class="across-clue-panel" aria-label="Down clues">
+          <h2 class="across-clue-panel__title">Down</h2>
+          <div id="across-clues-down" class="across-clue-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Modal -->
+  <div
+    id="across-stats-modal"
+    class="across-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="across-stats-title"
+    hidden
+  >
+    <div class="across-modal__card">
+      <div class="across-modal__header">
+        <h2 id="across-stats-title" class="across-modal__title">Statistics</h2>
+        <button
+          type="button"
+          class="across-modal__close"
+          data-close-modal
+          aria-label="Close statistics"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p id="across-solve-banner" class="across-solve-banner" hidden></p>
+
+      <div class="across-stats-grid">
+        <div class="across-stat-box">
+          <span id="across-stat-solved" class="across-stat-val">0</span>
+          <span class="across-stat-lbl">Solved</span>
+        </div>
+        <div class="across-stat-box">
+          <span id="across-stat-streak" class="across-stat-val">0</span>
+          <span class="across-stat-lbl">Streak</span>
+        </div>
+        <div class="across-stat-box">
+          <span id="across-stat-best" class="across-stat-val">—</span>
+          <span class="across-stat-lbl">Best</span>
+        </div>
+        <div class="across-stat-box">
+          <span id="across-stat-avg" class="across-stat-val">—</span>
+          <span class="across-stat-lbl">Avg</span>
+        </div>
+      </div>
+
+      <div class="across-modal__footer">
+        <div class="across-next-wrap">
+          <span class="across-next-label">Next Puzzle</span>
+          <span id="across-countdown" class="across-countdown">--:--:--</span>
+        </div>
+        <button id="across-share-btn" type="button" class="across-share-btn" hidden>
+          Share Results
+        </button>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { mountAcrossGame } from '../../../../games/across/index';
+  void mountAcrossGame();
+</script>

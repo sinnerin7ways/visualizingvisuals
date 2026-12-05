@@ -1,3 +1,10 @@
+import {
+  buildWorkerAcrossMeta,
+  checkWorkerAcross,
+  getAcrossPuzzleForDate,
+  revealWorkerAcross,
+} from './acrossPuzzles';
+
 export interface Env {
   // No KV required; uses Cloudflare edge Cache API for NYT daily puzzle caching.
 }
@@ -70,16 +77,10 @@ function getUtcDateString(offsetDays = 0): string {
   return `${y}-${m}-${day}`;
 }
 
-/**
- * Allows yesterday, today, or tomorrow relative to UTC so every client timezone
- * (UTC-12 through UTC+14) can play their local calendar day without peeking ahead.
- */
 function resolveAllowedDate(rawDate: string | null): string | null {
   const date = rawDate?.trim() || getUtcDateString(0);
   if (!DATE_RE.test(date)) return null;
-  const minDate = getUtcDateString(-1);
-  const maxDate = getUtcDateString(1);
-  if (date < minDate || date > maxDate) return null;
+  if (date < getUtcDateString(-1) || date > getUtcDateString(1)) return null;
   return date;
 }
 
@@ -164,6 +165,13 @@ function evaluateGuess(guess: string, solution: string): TileState[] {
   return states;
 }
 
+function sanitizeIndices(raw: unknown): number[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw
+    .filter((v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 25)
+    .slice(0, 25);
+}
+
 export default {
   async fetch(request: Request, _env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -177,6 +185,7 @@ export default {
       return jsonResponse({ error: 'Origin not allowed' }, 403, origin);
     }
 
+    // --- Letters (Daily Wordle) ---
     if (url.pathname === '/letters/meta' && request.method === 'GET') {
       const date = resolveAllowedDate(url.searchParams.get('date'));
       if (!date) {
@@ -205,27 +214,16 @@ export default {
     if (url.pathname === '/letters/guess' && request.method === 'POST') {
       let payload: { date?: unknown; guess?: unknown; attempt?: unknown };
       try {
-        payload = (await request.json()) as {
-          date?: unknown;
-          guess?: unknown;
-          attempt?: unknown;
-        };
+        payload = (await request.json()) as { date?: unknown; guess?: unknown; attempt?: unknown };
       } catch {
         return jsonResponse({ error: 'Invalid JSON body.' }, 400, origin);
       }
 
-      const date = resolveAllowedDate(
-        typeof payload.date === 'string' ? payload.date : null
-      );
-      if (!date) {
-        return jsonResponse({ error: 'Invalid or out-of-range date.' }, 400, origin);
-      }
+      const date = resolveAllowedDate(typeof payload.date === 'string' ? payload.date : null);
+      if (!date) return jsonResponse({ error: 'Invalid or out-of-range date.' }, 400, origin);
 
-      const guess =
-        typeof payload.guess === 'string' ? payload.guess.trim().toLowerCase() : '';
-      if (!GUESS_RE.test(guess)) {
-        return jsonResponse({ error: 'Guess must be 5 letters.' }, 400, origin);
-      }
+      const guess = typeof payload.guess === 'string' ? payload.guess.trim().toLowerCase() : '';
+      if (!GUESS_RE.test(guess)) return jsonResponse({ error: 'Guess must be 5 letters.' }, 400, origin);
 
       const attempt =
         typeof payload.attempt === 'number' && Number.isInteger(payload.attempt)
@@ -236,9 +234,7 @@ export default {
       }
 
       const puzzle = await fetchOfficialPuzzle(date);
-      if (!puzzle) {
-        return jsonResponse({ error: 'Daily puzzle unavailable.' }, 502, origin);
-      }
+      if (!puzzle) return jsonResponse({ error: 'Daily puzzle unavailable.' }, 502, origin);
 
       const states = evaluateGuess(guess, puzzle.solution);
       const won = states.every((s) => s === 'correct');
@@ -256,6 +252,57 @@ export default {
         200,
         origin
       );
+    }
+
+    // --- Across (5x5 Daily Mini Crossword) ---
+    if (url.pathname === '/across/meta' && request.method === 'GET') {
+      const date = resolveAllowedDate(url.searchParams.get('date'));
+      if (!date) {
+        return jsonResponse({ error: 'Date must be within today’s window (YYYY-MM-DD).' }, 400, origin);
+      }
+      const puzzle = getAcrossPuzzleForDate(date);
+      return jsonResponse(buildWorkerAcrossMeta(puzzle, date), 200, origin, 'public, max-age=300');
+    }
+
+    if (url.pathname === '/across/check' && request.method === 'POST') {
+      let payload: { date?: unknown; cells?: unknown; indices?: unknown };
+      try {
+        payload = (await request.json()) as { date?: unknown; cells?: unknown; indices?: unknown };
+      } catch {
+        return jsonResponse({ error: 'Invalid JSON body.' }, 400, origin);
+      }
+
+      const date = resolveAllowedDate(typeof payload.date === 'string' ? payload.date : null);
+      if (!date) return jsonResponse({ error: 'Invalid or out-of-range date.' }, 400, origin);
+
+      if (!Array.isArray(payload.cells) || payload.cells.length !== 25) {
+        return jsonResponse({ error: 'Cells must be a 25-element array.' }, 400, origin);
+      }
+      const cells = payload.cells.map((v) => (typeof v === 'string' ? v.slice(0, 1) : ''));
+      const indices = sanitizeIndices(payload.indices);
+
+      const puzzle = getAcrossPuzzleForDate(date);
+      return jsonResponse(checkWorkerAcross(puzzle, date, cells, indices), 200, origin);
+    }
+
+    if (url.pathname === '/across/reveal' && request.method === 'POST') {
+      let payload: { date?: unknown; indices?: unknown };
+      try {
+        payload = (await request.json()) as { date?: unknown; indices?: unknown };
+      } catch {
+        return jsonResponse({ error: 'Invalid JSON body.' }, 400, origin);
+      }
+
+      const date = resolveAllowedDate(typeof payload.date === 'string' ? payload.date : null);
+      if (!date) return jsonResponse({ error: 'Invalid or out-of-range date.' }, 400, origin);
+
+      const indices = sanitizeIndices(payload.indices);
+      if (!indices || indices.length === 0) {
+        return jsonResponse({ error: 'Provide at least one cell index to reveal.' }, 400, origin);
+      }
+
+      const puzzle = getAcrossPuzzleForDate(date);
+      return jsonResponse(revealWorkerAcross(puzzle, date, indices), 200, origin);
     }
 
     return jsonResponse({ error: 'Not found' }, 404, origin);

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#12141b" />
+      <stop offset="100%" stop-color="#090a0e" />
+    </linearGradient>
+    <filter id="glow-emerald" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#4bf1ac" flood-opacity="0.48" />
+    </filter>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#bg)" stroke="#262a33" stroke-width="4" />
+
+  <!-- 3x3 stylized crossword grid: active emerald middle row + dark blocked squares -->
+  <!-- Row 1: playable, block, playable -->
+  <rect x="38" y="42" width="52" height="52" rx="10" fill="#181a20" stroke="#2d313c" stroke-width="3" />
+  <rect x="102" y="42" width="52" height="52" rx="10" fill="#0b0c0f" stroke="#181a20" stroke-width="2" />
+  <rect x="166" y="42" width="52" height="52" rx="10" fill="#181a20" stroke="#2d313c" stroke-width="3" />
+
+  <!-- Row 2: glowing emerald active Across word -->
+  <rect x="38" y="102" width="52" height="52" rx="10" fill="#4bf1ac" fill-opacity="0.16" stroke="#4bf1ac" stroke-width="3" filter="url(#glow-emerald)" />
+  <rect x="102" y="102" width="52" height="52" rx="10" fill="#4bf1ac" fill-opacity="0.28" stroke="#4bf1ac" stroke-width="3.5" filter="url(#glow-emerald)" />
+  <rect x="166" y="102" width="52" height="52" rx="10" fill="#4bf1ac" fill-opacity="0.16" stroke="#4bf1ac" stroke-width="3" filter="url(#glow-emerald)" />
+
+  <!-- Row 3: playable, block, playable -->
+  <rect x="38" y="162" width="52" height="52" rx="10" fill="#181a20" stroke="#2d313c" stroke-width="3" />
+  <rect x="102" y="162" width="52" height="52" rx="10" fill="#0b0c0f" stroke="#181a20" stroke-width="2" />
+  <rect x="166" y="162" width="52" height="52" rx="10" fill="#181a20" stroke="#2d313c" stroke-width="3" />
+</svg>

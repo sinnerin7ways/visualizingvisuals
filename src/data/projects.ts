@@ -42,6 +42,11 @@ export const games: ProjectLink[] = [
 
 export const dailyGames: ProjectLink[] = [
   {
+    title: 'Across',
+    href: '/games/daily-games/across/',
+    icon: '/assets/canvas-icons/across-ico.svg',
+  },
+  {
     title: 'Letters',
     href: '/games/daily-games/letters/',
     icon: '/assets/canvas-icons/letters-ico.svg',
