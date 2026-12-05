@@ -28,6 +28,12 @@ export const homeLinks: ProjectLink[] = [
 
 export const visualizations: ProjectLink[] = [
   {
+    title: 'Space Pinball',
+    href: '/visualizations/space-pinball/',
+    icon: '/assets/canvas-icons/space-pinball-ico.svg',
+    alt: 'Space Pinball',
+  },
+  {
     title: "Conway's Game of Life",
     href: '/visualizations/game-of-life/',
     icon: '/assets/canvas-icons/game-of-life-ico.png',

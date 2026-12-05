@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="62%">
+      <stop offset="0%" stop-color="#191e2e" />
+      <stop offset="65%" stop-color="#0e1017" />
+      <stop offset="100%" stop-color="#07080c" />
+    </radialGradient>
+    <radialGradient id="ball" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="45%" stop-color="#cfd8e8" />
+      <stop offset="100%" stop-color="#606d85" />
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Obsidian cabinet backdrop -->
+  <rect width="256" height="256" rx="28" fill="url(#bg)" />
+  <rect x="8" y="8" width="240" height="240" rx="22" fill="none" stroke="#252b3b" stroke-width="3" />
+
+  <!-- Subtle orbital star-chart rings -->
+  <circle cx="128" cy="112" r="76" fill="none" stroke="#4bf1ac" stroke-opacity="0.14" stroke-width="1.5" />
+  <circle cx="128" cy="112" r="48" fill="none" stroke="#38e8ff" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="6 6" />
+
+  <!-- Stars -->
+  <circle cx="44" cy="46" r="1.6" fill="#cfd8ff" opacity="0.7" />
+  <circle cx="208" cy="54" r="1.8" fill="#4bf1ac" opacity="0.75" />
+  <circle cx="52" cy="168" r="1.4" fill="#b45cff" opacity="0.7" />
+  <circle cx="212" cy="146" r="1.5" fill="#38e8ff" opacity="0.7" />
+  <circle cx="192" cy="92" r="1.2" fill="#ffffff" opacity="0.6" />
+
+  <!-- Top arch rail -->
+  <path d="M 38 184 L 38 108 A 90 90 0 0 1 218 108 L 218 184" fill="none" stroke="#2f374b" stroke-width="8" stroke-linecap="round" />
+
+  <!-- 3 Nebula Pop Bumpers -->
+  <g filter="url(#glow)">
+    <circle cx="94" cy="84" r="17" fill="#141824" stroke="#4bf1ac" stroke-width="4" />
+    <circle cx="94" cy="84" r="6" fill="#4bf1ac" />
+
+    <circle cx="162" cy="84" r="17" fill="#141824" stroke="#b45cff" stroke-width="4" />
+    <circle cx="162" cy="84" r="6" fill="#b45cff" />
+
+    <circle cx="128" cy="128" r="18" fill="#141824" stroke="#ff5e7e" stroke-width="4" />
+    <circle cx="128" cy="128" r="6.5" fill="#ff5e7e" />
+  </g>
+
+  <!-- Comet trail + Chrome steel ball -->
+  <path d="M 150 156 Q 174 134 176 116" fill="none" stroke="#38e8ff" stroke-width="6" stroke-linecap="round" opacity="0.45" />
+  <circle cx="176" cy="116" r="11" fill="url(#ball)" />
+
+  <!-- Neon Flippers -->
+  <g filter="url(#glow)">
+    <line x1="66" y1="196" x2="112" y2="214" stroke="#4bf1ac" stroke-width="11" stroke-linecap="round" />
+    <line x1="190" y1="196" x2="144" y2="214" stroke="#4bf1ac" stroke-width="11" stroke-linecap="round" />
+  </g>
+</svg>

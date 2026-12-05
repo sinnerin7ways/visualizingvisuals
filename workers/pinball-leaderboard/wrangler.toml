@@ -1,0 +1,7 @@
+name = "vv-pinball-leaderboard"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "LEADERBOARD_KV"
+id = "d72caef4850f478b98efb5cee10bb84c"
