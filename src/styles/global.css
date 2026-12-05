@@ -12,6 +12,14 @@
 html {
   color-scheme: dark;
   -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+button,
+a,
+input,
+select {
+  touch-action: manipulation;
 }
 
 body {

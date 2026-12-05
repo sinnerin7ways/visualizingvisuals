@@ -509,13 +509,18 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 
   .pinball-slot__btn {
     width: 100%;
-    min-height: 36px;
+    min-height: 44px;
     border: none;
     border-radius: var(--radius-sm);
     background: var(--surface-3);
     color: var(--text-secondary);
-    font-size: 0.78rem;
+    font-size: 0.86rem;
     cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .pinball-slot__btn:active {
