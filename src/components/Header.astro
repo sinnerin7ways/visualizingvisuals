@@ -42,7 +42,7 @@ const currentPath = Astro.url.pathname;
             </svg>
         </button>
 
-        <div class="dropdown" id="site-dropdown" role="menu">
+        <div class="dropdown" id="site-dropdown">
             {navItems.map((item) => {
                 const isActive =
                     item.href === "/"
@@ -52,7 +52,6 @@ const currentPath = Astro.url.pathname;
                 return (
                     <a
                         href={item.href}
-                        role="menuitem"
                         aria-current={isActive ? "page" : undefined}
                     >
                         {item.label}

@@ -10,6 +10,7 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 >
   <Fragment slot="controls">
     <div class="controls-actions">
+      <button id="dropBtn" class="btn" type="button">Drop</button>
       <button id="savePNG" class="btn" type="button">Save PNG</button>
     </div>
 
@@ -18,6 +19,13 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
         Quantity: <span id="quantityValue" class="control-value">42</span>
       </label>
       <input id="quantity" type="range" min="1" max="100" value="42" />
+    </div>
+
+    <div class="control-group">
+      <label for="thickness" class="control-label">
+        Thickness: <span id="thicknessValue" class="control-value">6px</span>
+      </label>
+      <input id="thickness" type="range" min="3" max="12" value="6" />
     </div>
 
     <div class="control-group">

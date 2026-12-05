@@ -1,5 +1,12 @@
 import p5 from 'p5';
-import { bindSaveCanvas, type RgbTuple } from './utils';
+import {
+  bindSaveCanvas,
+  CANVAS_SURFACE_HEX,
+  labelCanvas,
+  lerp,
+  prefersReducedMotion,
+  type RgbTuple,
+} from './utils';
 
 interface TinyBubble {
   x: number;
@@ -13,23 +20,170 @@ interface FloatingBubble {
   vx: number;
   vy: number;
   speed: number;
+  wobblePhase: number;
 }
 
 interface TimeSnapshot {
   hourVar: number;
   minuteVar: number;
-  secondVar: number;
+  secondFloat: number;
   monthVar: number;
   dayVar: number;
+  hourFloat: number;
+}
+
+interface DayLighting {
+  hour: number;
+  sky: RgbTuple;
+  waterTop: RgbTuple;
+  waterBottom: RgbTuple;
+  rayColor: RgbTuple;
+  rayAlpha: number;
+  kelp: RgbTuple;
 }
 
 export interface TimeTankOptions {
   saveButtonId?: string;
+  timeReadoutId?: string;
+  dateReadoutId?: string;
+  phaseReadoutId?: string;
+  scrubSliderId?: string;
+  scrubValueId?: string;
+  liveButtonId?: string;
 }
 
 const CANVAS_SIZE = 128;
-const BG_COLOR: RgbTuple = [96, 136, 220];
-const TOP_Y = 14;
+const WATER_TOP_Y = 14;
+const BIG_BUBBLE_TOP_Y = 15;
+const REG_BUBBLE_TOP_Y = 27;
+
+const LIGHTING_KEYFRAMES: readonly DayLighting[] = [
+  {
+    hour: 0,
+    sky: [14, 19, 36],
+    waterTop: [24, 38, 68],
+    waterBottom: [12, 20, 40],
+    rayColor: [180, 205, 255],
+    rayAlpha: 0.08,
+    kelp: [24, 62, 66],
+  },
+  {
+    hour: 5.5,
+    sky: [56, 48, 74],
+    waterTop: [54, 72, 108],
+    waterBottom: [24, 38, 66],
+    rayColor: [255, 210, 170],
+    rayAlpha: 0.12,
+    kelp: [34, 82, 74],
+  },
+  {
+    hour: 7.5,
+    sky: [198, 134, 114],
+    waterTop: [88, 134, 178],
+    waterBottom: [42, 74, 118],
+    rayColor: [255, 232, 192],
+    rayAlpha: 0.18,
+    kelp: [46, 108, 86],
+  },
+  {
+    hour: 11.5,
+    sky: [132, 184, 232],
+    waterTop: [96, 152, 224],
+    waterBottom: [44, 88, 156],
+    rayColor: [255, 252, 230],
+    rayAlpha: 0.22,
+    kelp: [52, 126, 94],
+  },
+  {
+    hour: 16.5,
+    sky: [138, 176, 218],
+    waterTop: [90, 140, 206],
+    waterBottom: [42, 78, 138],
+    rayColor: [255, 244, 214],
+    rayAlpha: 0.19,
+    kelp: [48, 118, 88],
+  },
+  {
+    hour: 19,
+    sky: [164, 88, 106],
+    waterTop: [88, 84, 144],
+    waterBottom: [36, 36, 76],
+    rayColor: [255, 188, 162],
+    rayAlpha: 0.14,
+    kelp: [38, 84, 82],
+  },
+  {
+    hour: 21.5,
+    sky: [22, 28, 52],
+    waterTop: [30, 44, 78],
+    waterBottom: [15, 24, 46],
+    rayColor: [180, 205, 255],
+    rayAlpha: 0.09,
+    kelp: [26, 66, 68],
+  },
+  {
+    hour: 24,
+    sky: [14, 19, 36],
+    waterTop: [24, 38, 68],
+    waterBottom: [12, 20, 40],
+    rayColor: [180, 205, 255],
+    rayAlpha: 0.08,
+    kelp: [24, 62, 66],
+  },
+];
+
+const KELP_STRANDS: readonly { x: number; height: number; phase: number }[] = [
+  { x: 22, height: 28, phase: 0.2 },
+  { x: 27, height: 22, phase: 1.4 },
+  { x: 86, height: 26, phase: 2.5 },
+  { x: 91, height: 20, phase: 3.7 },
+];
+
+const MONTHS_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+] as const;
+
+const mixRgb = (a: RgbTuple, b: RgbTuple, t: number): RgbTuple => [
+  Math.round(lerp(a[0], b[0], t)),
+  Math.round(lerp(a[1], b[1], t)),
+  Math.round(lerp(a[2], b[2], t)),
+];
+
+function sampleLighting(hourFloat: number): DayLighting {
+  const h = ((hourFloat % 24) + 24) % 24;
+  for (let i = 0; i < LIGHTING_KEYFRAMES.length - 1; i++) {
+    const a = LIGHTING_KEYFRAMES[i];
+    const b = LIGHTING_KEYFRAMES[i + 1];
+    if (h >= a.hour && h <= b.hour) {
+      const t = (h - a.hour) / Math.max(0.001, b.hour - a.hour);
+      return {
+        hour: h,
+        sky: mixRgb(a.sky, b.sky, t),
+        waterTop: mixRgb(a.waterTop, b.waterTop, t),
+        waterBottom: mixRgb(a.waterBottom, b.waterBottom, t),
+        rayColor: mixRgb(a.rayColor, b.rayColor, t),
+        rayAlpha: lerp(a.rayAlpha, b.rayAlpha, t),
+        kelp: mixRgb(a.kelp, b.kelp, t),
+      };
+    }
+  }
+  return LIGHTING_KEYFRAMES[0];
+}
+
+function getPhaseLabel(hourFloat: number): string {
+  if (hourFloat >= 5.5 && hourFloat < 8.5) return 'Dawn';
+  if (hourFloat >= 8.5 && hourFloat < 17.5) return 'Day';
+  if (hourFloat >= 17.5 && hourFloat < 20.5) return 'Dusk';
+  return 'Night';
+}
+
+function formatClock(hour: number, minute: number, second: number): string {
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  const h12 = hour % 12 || 12;
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${h12}:${pad(minute)}:${pad(second)} ${suffix}`;
+}
 
 export function mountTimeTank(
   containerId: string,
@@ -39,6 +193,7 @@ export function mountTimeTank(
   if (!container) return null;
 
   return new p5((p: p5) => {
+    let ctx: CanvasRenderingContext2D | null = null;
     let glassImg: p5.Image;
     let sandImg: p5.Image;
     let bigFishImg: p5.Image;
@@ -55,6 +210,29 @@ export function mountTimeTank(
     let regBubbles: FloatingBubble[] = [];
     let lastMonth = -1;
     let lastDay = -1;
+    let lastDisplayedSec = -1;
+
+    // Optional time-scrubbing state for the dedicated Time Tank page
+    let scrubMinutes: number | null = null;
+
+    const timeReadoutEl = options.timeReadoutId
+      ? document.getElementById(options.timeReadoutId)
+      : null;
+    const dateReadoutEl = options.dateReadoutId
+      ? document.getElementById(options.dateReadoutId)
+      : null;
+    const phaseReadoutEl = options.phaseReadoutId
+      ? document.getElementById(options.phaseReadoutId)
+      : null;
+    const scrubSlider = options.scrubSliderId
+      ? (document.getElementById(options.scrubSliderId) as HTMLInputElement | null)
+      : null;
+    const scrubValueEl = options.scrubValueId
+      ? document.getElementById(options.scrubValueId)
+      : null;
+    const liveBtn = options.liveButtonId
+      ? (document.getElementById(options.liveButtonId) as HTMLButtonElement | null)
+      : null;
 
     const createFloatingBubbles = (
       count: number,
@@ -63,11 +241,12 @@ export function mountTimeTank(
       maxSpeed: number
     ): FloatingBubble[] =>
       Array.from({ length: count }, () => ({
-        x: p.random(0, CANVAS_SIZE - spriteWidth),
-        y: CANVAS_SIZE + p.random(20, 100),
+        x: p.random(4, CANVAS_SIZE - spriteWidth - 4),
+        y: CANVAS_SIZE + p.random(16, 96),
         vx: 0,
         vy: 0,
         speed: p.random(minSpeed, maxSpeed),
+        wobblePhase: p.random(p.TWO_PI),
       }));
 
     const applyRepulsion = (
@@ -94,6 +273,7 @@ export function mountTimeTank(
     const updateBubbles = (
       bubbles: FloatingBubble[],
       size: number,
+      topY: number,
       others: FloatingBubble[]
     ): void => {
       const radius = size / 2;
@@ -101,35 +281,105 @@ export function mountTimeTank(
 
       for (let i = 0; i < bubbles.length; i++) {
         const b = bubbles[i];
-        if (b.y <= TOP_Y) {
-          b.y = TOP_Y;
+        if (b.y <= topY) {
+          b.y = topY;
           b.vy = 0;
+          // Gentle horizontal separation even while settled at the waterline
+          applyRepulsion(b, bubbles, radius, minDist);
+          b.x += b.vx * 0.4;
+          b.vx *= 0.85;
+          b.x = p.constrain(b.x, 3, CANVAS_SIZE - size - 3);
           continue;
         }
 
         b.vy -= b.speed * 0.02;
         b.y += b.vy;
-        b.x += b.vx;
+        b.x += b.vx + Math.sin(b.wobblePhase + p.frameCount * 0.05) * 0.08;
 
         applyRepulsion(b, bubbles, radius, minDist);
         applyRepulsion(b, others, radius, minDist);
 
         b.vx *= 0.92;
         b.vy = Math.max(b.vy, -b.speed * 1.2);
-        b.x = p.constrain(b.x, 0, CANVAS_SIZE - size);
+        b.x = p.constrain(b.x, 3, CANVAS_SIZE - size - 3);
       }
     };
 
-    const drawTime = (t: TimeSnapshot): void => {
+    const drawWaterAtmosphere = (light: DayLighting): void => {
+      if (!ctx) return;
+
+      // Sky strip above waterline
+      ctx.fillStyle = `rgb(${light.sky[0]}, ${light.sky[1]}, ${light.sky[2]})`;
+      ctx.fillRect(0, 0, CANVAS_SIZE, WATER_TOP_Y);
+
+      // Pixel-banded vertical water gradient (2px bands for crisp pixel-art aesthetic)
+      const waterHeight = CANVAS_SIZE - WATER_TOP_Y;
+      for (let y = WATER_TOP_Y; y < CANVAS_SIZE; y += 2) {
+        const t = (y - WATER_TOP_Y) / waterHeight;
+        const c = mixRgb(light.waterTop, light.waterBottom, t);
+        ctx.fillStyle = `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+        ctx.fillRect(0, y, CANVAS_SIZE, 2);
+      }
+
+      // Subtle drifting diagonal pixel sunbeams / moonlight shafts
+      const drift = Math.sin(p.frameCount * 0.012) * 8;
+      ctx.fillStyle = `rgba(${light.rayColor[0]}, ${light.rayColor[1]}, ${light.rayColor[2]}, ${light.rayAlpha.toFixed(3)})`;
+      for (let r = 0; r < 3; r++) {
+        const startX = 16 + r * 38 + drift * (r % 2 === 0 ? 1 : -0.7);
+        const rayW = r === 1 ? 14 : 10;
+        for (let step = 0; step < 34; step++) {
+          const py = WATER_TOP_Y + step * 2;
+          const px = Math.round(startX + step * 0.55);
+          ctx.fillRect(px, py, rayW, 2);
+        }
+      }
+
+      // Animated pixel water-surface wave crest
+      ctx.fillStyle = `rgba(${light.rayColor[0]}, ${light.rayColor[1]}, ${light.rayColor[2]}, ${(light.rayAlpha + 0.16).toFixed(3)})`;
+      for (let x = 0; x < CANVAS_SIZE; x += 2) {
+        const waveY = WATER_TOP_Y + Math.round(Math.sin(x * 0.14 + p.frameCount * 0.06));
+        ctx.fillRect(x, waveY, 2, 1);
+      }
+
+      // Subtle swaying pixel kelp anchored in the background
+      ctx.fillStyle = `rgb(${light.kelp[0]}, ${light.kelp[1]}, ${light.kelp[2]})`;
+      for (const strand of KELP_STRANDS) {
+        const baseY = CANVAS_SIZE - 14;
+        for (let h = 0; h < strand.height; h += 2) {
+          const sway = Math.round(
+            Math.sin(strand.phase + p.frameCount * 0.04 + h * 0.16) * (h / strand.height) * 2.2
+          );
+          ctx.fillRect(strand.x + sway, baseY - h, 2, 2);
+        }
+      }
+    };
+
+    const drawGlassTicks = (): void => {
+      if (!ctx) return;
+      // Subtle 1px etched glass markers at 0 / 3 / 6 / 9 / 12 hours
+      ctx.fillStyle = 'rgba(242, 243, 245, 0.22)';
+      const trackStart = 16;
+      const trackSpan = CANVAS_SIZE - 32;
+      for (let i = 0; i <= 4; i++) {
+        const tx = Math.round(trackStart + (trackSpan * i) / 4);
+        ctx.fillRect(tx, WATER_TOP_Y + 2, 1, i % 2 === 0 ? 3 : 2);
+      }
+    };
+
+    const drawTime = (t: TimeSnapshot, light: DayLighting): void => {
+      drawWaterAtmosphere(light);
+
       p.image(sandImg, 0, 0);
       p.image(statueImg, CANVAS_SIZE - statueImg.width, CANVAS_SIZE - statueImg.height - 8);
 
-      const h = t.hourVar;
-      const isPM = h >= 12;
-      const y = isPM ? 32 : 64;
-      const prog = (h % 12) / 12 + t.minuteVar / (12 * 60);
+      // Big Fish: 12-hour progress with AM (lower, right) vs PM (upper, left) + gentle bob
+      const isPM = t.hourVar >= 12;
+      const baseY = isPM ? 36 : 64;
+      const bobY = Math.round(Math.sin(p.frameCount * 0.05) * 1.5);
+      const y = baseY + bobY;
+      const prog = ((t.hourFloat % 12) / 12);
       const dirRight = !isPM;
-      const x = (dirRight ? prog : 1 - prog) * (CANVAS_SIZE - 32);
+      const x = Math.round((dirRight ? prog : 1 - prog) * (CANVAS_SIZE - 32));
 
       p.push();
       if (dirRight) {
@@ -141,11 +391,12 @@ export function mountTimeTank(
       }
       p.pop();
 
-      const totalSec = t.minuteVar * 60 + t.secondVar;
-      const shrimpProg = (totalSec % 60) / 60;
-      const dir = Math.floor(totalSec / 60) % 2;
-      const shrimpDirRight = dir === 0;
-      const shrimpX = (shrimpDirRight ? shrimpProg : 1 - shrimpProg) * (CANVAS_SIZE - 32);
+      // Shrimp: smooth sub-second patrol along the sand floor
+      const shrimpProg = t.secondFloat / 60;
+      const shrimpDirRight = t.minuteVar % 2 === 0;
+      const shrimpX = Math.round(
+        (shrimpDirRight ? shrimpProg : 1 - shrimpProg) * (CANVAS_SIZE - 32)
+      );
       const shrimpY = CANVAS_SIZE - 29;
 
       p.push();
@@ -159,23 +410,77 @@ export function mountTimeTank(
       p.pop();
 
       tinyBubbles.forEach((b) => {
-        if (b.y > 0) p.image(tinyBubbleImg, b.x, b.y);
+        if (b.y > WATER_TOP_Y) p.image(tinyBubbleImg, Math.round(b.x), Math.round(b.y));
       });
 
-      updateBubbles(bigBubbles, 12, regBubbles);
-      updateBubbles(regBubbles, 8, bigBubbles);
+      updateBubbles(bigBubbles, 12, BIG_BUBBLE_TOP_Y, regBubbles);
+      updateBubbles(regBubbles, 8, REG_BUBBLE_TOP_Y, bigBubbles);
 
-      bigBubbles.forEach((b) => p.image(bigBubbleImg, b.x, b.y));
-      regBubbles.forEach((b) => p.image(regBubbleImg, b.x, b.y));
+      bigBubbles.forEach((b) => p.image(bigBubbleImg, Math.round(b.x), Math.round(b.y)));
+      regBubbles.forEach((b) => p.image(regBubbleImg, Math.round(b.x), Math.round(b.y)));
 
       p.image(bigRockImg, 0, CANVAS_SIZE - 42);
       p.image(glassImg, 0, 0);
+      drawGlassTicks();
     };
+
+    const getSnapshot = (): TimeSnapshot => {
+      const now = new Date();
+      const secondFloat = now.getSeconds() + now.getMilliseconds() / 1000;
+      const monthVar = now.getMonth() + 1;
+      const dayVar = now.getDate();
+
+      let hourVar = now.getHours();
+      let minuteVar = now.getMinutes();
+
+      if (scrubMinutes !== null) {
+        hourVar = Math.floor(scrubMinutes / 60) % 24;
+        minuteVar = scrubMinutes % 60;
+      }
+
+      const hourFloat = hourVar + minuteVar / 60 + secondFloat / 3600;
+      return { hourVar, minuteVar, secondFloat, monthVar, dayVar, hourFloat };
+    };
+
+    const syncReadouts = (t: TimeSnapshot): void => {
+      const secInt = Math.floor(t.secondFloat);
+      if (secInt === lastDisplayedSec && scrubMinutes === null) return;
+      lastDisplayedSec = secInt;
+
+      if (timeReadoutEl) {
+        timeReadoutEl.textContent = formatClock(t.hourVar, t.minuteVar, secInt);
+      }
+      if (dateReadoutEl) {
+        dateReadoutEl.textContent = `${MONTHS_SHORT[t.monthVar - 1]} ${t.dayVar}`;
+      }
+      if (phaseReadoutEl) {
+        phaseReadoutEl.textContent = getPhaseLabel(t.hourFloat);
+      }
+      const formattedMinute = formatClock(t.hourVar, t.minuteVar, secInt).replace(/:\d{2} /, ' ');
+      if (scrubSlider && scrubMinutes === null) {
+        scrubSlider.value = String(t.hourVar * 60 + t.minuteVar);
+      }
+      if (scrubValueEl) {
+        scrubValueEl.textContent = scrubMinutes === null ? 'Live' : formattedMinute;
+      }
+      scrubSlider?.setAttribute(
+        'aria-valuetext',
+        scrubMinutes === null ? `Live (${formattedMinute})` : formattedMinute
+      );
+      liveBtn?.setAttribute('aria-pressed', String(scrubMinutes === null));
+    };
+
+    const reducedMotion = prefersReducedMotion();
 
     p.setup = async () => {
       p.createCanvas(CANVAS_SIZE, CANVAS_SIZE);
       p.noSmooth();
       p.pixelDensity(1);
+      if (reducedMotion) p.frameRate(2);
+      ctx = p.drawingContext as CanvasRenderingContext2D;
+      ctx.imageSmoothingEnabled = false;
+      ctx.canvas.style.cursor = 'pointer';
+      labelCanvas(ctx, 'Time Tank pixel-art aquarium clock — click for bubbles');
 
       [
         glassImg,
@@ -201,37 +506,72 @@ export function mountTimeTank(
 
       ready = true;
 
+      // Tap anywhere in the tank to release a small burst of rising bubbles (capped at 96)
+      ctx.canvas.addEventListener('click', (e) => {
+        if (!ctx) return;
+        const rect = ctx.canvas.getBoundingClientRect();
+        const px = ((e.clientX - rect.left) / rect.width) * CANVAS_SIZE;
+        const py = Math.max(
+          WATER_TOP_Y + 6,
+          ((e.clientY - rect.top) / rect.height) * CANVAS_SIZE
+        );
+        for (let i = 0; i < 5 && tinyBubbles.length < 96; i++) {
+          tinyBubbles.push({
+            x: p.constrain(px + p.random(-6, 6), 4, CANVAS_SIZE - 6),
+            y: p.constrain(py + p.random(-4, 4), WATER_TOP_Y + 4, CANVAS_SIZE - 10),
+            phase: p.random(p.TWO_PI),
+          });
+        }
+      });
+
+      if (scrubSlider) {
+        scrubSlider.addEventListener('input', () => {
+          scrubMinutes = parseInt(scrubSlider.value, 10) || 0;
+          lastDisplayedSec = -1;
+        });
+      }
+
+      if (liveBtn) {
+        liveBtn.addEventListener('click', () => {
+          scrubMinutes = null;
+          lastDisplayedSec = -1;
+        });
+      }
+
       if (options.saveButtonId) {
         bindSaveCanvas(p, options.saveButtonId, 'time-tank');
       }
     };
 
     p.draw = () => {
-      p.background(BG_COLOR[0], BG_COLOR[1], BG_COLOR[2]);
-      if (!ready) return;
+      if (!ready) {
+        p.background(CANVAS_SURFACE_HEX);
+        return;
+      }
 
-      const timeObj: TimeSnapshot = {
-        hourVar: p.hour(),
-        minuteVar: p.minute(),
-        secondVar: p.second(),
-        monthVar: p.month(),
-        dayVar: p.day(),
-      };
+      const timeObj = getSnapshot();
+      const lighting = sampleLighting(timeObj.hourFloat);
+      syncReadouts(timeObj);
 
-      if (p.frameCount % 10 === 0) {
+      if (p.frameCount % 12 === 0 && tinyBubbles.length < 48) {
         tinyBubbles.push({
-          x: p.random(4, 28),
+          x: p.random(6, 28),
           y: CANVAS_SIZE - 20,
           phase: p.random(p.TWO_PI),
         });
       }
 
-      tinyBubbles.forEach((b) => {
-        b.y -= 0.3 + p.random(0.2);
-        b.x += p.sin(b.phase + p.frameCount / 20) * 0.3;
-      });
-
-      tinyBubbles = tinyBubbles.filter((b) => b.y > 0);
+      // Update and compact active bubbles in-place to avoid per-frame array allocations
+      let writeIdx = 0;
+      for (let i = 0; i < tinyBubbles.length; i++) {
+        const b = tinyBubbles[i];
+        b.y -= 0.3 + p.random(0.18);
+        b.x += Math.sin(b.phase + p.frameCount / 20) * 0.25;
+        if (b.y > WATER_TOP_Y) {
+          tinyBubbles[writeIdx++] = b;
+        }
+      }
+      tinyBubbles.length = writeIdx;
 
       if (timeObj.monthVar !== lastMonth) {
         bigBubbles = createFloatingBubbles(timeObj.monthVar, bigBubbleImg.width, 0.15, 0.28);
@@ -243,7 +583,7 @@ export function mountTimeTank(
         lastDay = timeObj.dayVar;
       }
 
-      drawTime(timeObj);
+      drawTime(timeObj, lighting);
     };
   }, container);
 }

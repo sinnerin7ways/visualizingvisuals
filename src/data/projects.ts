@@ -10,7 +10,7 @@ export const homeLinks: ProjectLink[] = [
     title: 'Code Visuals',
     href: '/visualizations/',
     icon: '/assets/page-icons/visualizations.png',
-    alt: 'visualizations',
+    alt: 'Code Visuals',
   },
   {
     title: 'Videos',
@@ -27,6 +27,18 @@ export const homeLinks: ProjectLink[] = [
 ];
 
 export const visualizations: ProjectLink[] = [
+  {
+    title: "Conway's Game of Life",
+    href: '/visualizations/game-of-life/',
+    icon: '/assets/canvas-icons/game-of-life-ico.png',
+    alt: "Conway's Game of Life",
+  },
+  {
+    title: 'Pi Visuals',
+    href: '/visualizations/pi/',
+    icon: '/assets/page-icons/pi-icon.png',
+    alt: 'Pi Visuals',
+  },
   {
     title: 'Procedural Wallpaper',
     href: '/visualizations/procedural-wallpaper/',
@@ -80,5 +92,20 @@ export const visualizations: ProjectLink[] = [
     href: '/visualizations/bug-walk/',
     icon: '/assets/canvas-icons/bug-walk-ico.png',
     alt: 'Bug Walk',
+  },
+];
+
+export const piVisualizations: ProjectLink[] = [
+  {
+    title: 'Monte Carlo Darts',
+    href: '/visualizations/pi/monte-carlo-darts/',
+    icon: '/assets/canvas-icons/monte-carlo-darts-ico.png',
+    alt: 'Monte Carlo Darts',
+  },
+  {
+    title: "Buffon's Needle",
+    href: '/visualizations/pi/buffons-needle/',
+    icon: '/assets/canvas-icons/buffons-needle-ico.png',
+    alt: "Buffon's Needle",
   },
 ];

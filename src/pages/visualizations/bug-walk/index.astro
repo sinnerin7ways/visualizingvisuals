@@ -6,26 +6,33 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
   title="Visuals: Bug Walk"
   heading="Bug Walk"
   message="Hold up, let him cook."
-  pixelated={true}
+  pixelated={false}
 >
   <Fragment slot="controls">
     <div class="controls-actions">
-      <button class="btn" id="actionButt" type="button">Start</button>
+      <button class="btn" id="actionButt" type="button">Reset</button>
       <button class="btn" id="savePNG" type="button">Save PNG</button>
     </div>
 
     <div class="control-group">
       <label for="quantitySlider" class="control-label">
-        Bug Quantity: <span id="quantityValue" class="control-value">1</span>
+        Bug Quantity: <span id="quantityValue" class="control-value">2</span>
       </label>
-      <input type="range" id="quantitySlider" min="1" max="6" value="1" />
+      <input type="range" id="quantitySlider" min="1" max="6" value="2" />
     </div>
 
     <div class="control-group">
       <label for="distanceSlider" class="control-label">
-        Distance: <span id="distanceValue" class="control-value">100</span>
+        Distance: <span id="distanceValue" class="control-value">200</span>
       </label>
-      <input type="range" id="distanceSlider" min="1" max="6" value="1" />
+      <input type="range" id="distanceSlider" min="1" max="6" value="2" />
+    </div>
+
+    <div class="control-group">
+      <label for="widthSlider" class="control-label">
+        Path Width: <span id="widthValue" class="control-value">6px</span>
+      </label>
+      <input type="range" id="widthSlider" min="3" max="12" value="6" />
     </div>
   </Fragment>
 </SketchLayout>

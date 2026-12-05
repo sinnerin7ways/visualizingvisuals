@@ -5,12 +5,24 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 <SketchLayout
   title="Visuals: Heads or Tails"
   heading="Heads or Tails"
-  message="Outcome"
+  message="Tap the coin or click Flip."
   pixelated={false}
 >
   <Fragment slot="controls">
+    <div class="pi-stats">
+      <div class="pi-stat">
+        <span class="pi-stat__label">Heads</span>
+        <span id="headsCount" class="pi-stat__value">0</span>
+      </div>
+      <div class="pi-stat">
+        <span class="pi-stat__label">Tails</span>
+        <span id="tailsCount" class="pi-stat__value">0</span>
+      </div>
+    </div>
+
     <div class="controls-actions">
       <button id="paintFrame" class="btn" type="button">Flip</button>
+      <button id="resetBtn" class="btn" type="button">Reset</button>
     </div>
   </Fragment>
 </SketchLayout>

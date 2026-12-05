@@ -5,53 +5,69 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 <SketchLayout
   title="Visuals: Mood Painting"
   heading="Mood Painting"
-  message="Your mood, visualized."
+  message="Your mood, translated into color, light, and brushwork."
   pixelated={false}
 >
   <Fragment slot="controls">
     <div class="controls-actions">
-      <button id="paintFrame" class="btn" type="button">Paint</button>
+      <button id="paintFrame" class="btn" type="button">Repaint</button>
+      <button id="randomMood" class="btn" type="button">Random Mood</button>
       <button id="savePNG" class="btn" type="button">Save PNG</button>
     </div>
 
     <div class="control-group">
-      <label for="goodbadSlider" class="control-label">
-        Overall, how good do you feel right now?
-        <span id="goodbadValue" class="control-value">0</span>
+      <label for="toneSlider" class="control-label">
+        Tone <span id="toneValue" class="control-value">Balanced</span>
       </label>
-      <input type="range" id="goodbadSlider" min="-5" max="5" value="0" />
+      <input type="range" id="toneSlider" min="0" max="100" value="50" />
+      <div class="spectrum-poles" aria-hidden="true">
+        <span>Heavy</span>
+        <span>Radiant</span>
+      </div>
     </div>
 
     <div class="control-group">
-      <label for="happysadSlider" class="control-label">
-        How happy are you right now?
-        <span id="happysadValue" class="control-value">0</span>
+      <label for="warmthSlider" class="control-label">
+        Warmth <span id="warmthValue" class="control-value">Temperate</span>
       </label>
-      <input type="range" id="happysadSlider" min="-5" max="5" value="0" />
+      <input type="range" id="warmthSlider" min="0" max="100" value="50" />
+      <div class="spectrum-poles" aria-hidden="true">
+        <span>Cool</span>
+        <span>Warm</span>
+      </div>
     </div>
 
     <div class="control-group">
       <label for="energySlider" class="control-label">
-        How energized are you right now?
-        <span id="energyValue" class="control-value">0</span>
+        Energy <span id="energyValue" class="control-value">Steady</span>
       </label>
-      <input type="range" id="energySlider" min="-5" max="5" value="0" />
+      <input type="range" id="energySlider" min="0" max="100" value="50" />
+      <div class="spectrum-poles" aria-hidden="true">
+        <span>Still</span>
+        <span>Electric</span>
+      </div>
     </div>
 
     <div class="control-group">
-      <label for="calmSlider" class="control-label">
-        How relaxed are you right now?
-        <span id="calmValue" class="control-value">0</span>
+      <label for="claritySlider" class="control-label">
+        Clarity <span id="clarityValue" class="control-value">Soft</span>
       </label>
-      <input type="range" id="calmSlider" min="-5" max="5" value="0" />
+      <input type="range" id="claritySlider" min="0" max="100" value="50" />
+      <div class="spectrum-poles" aria-hidden="true">
+        <span>Clouded</span>
+        <span>Lucid</span>
+      </div>
     </div>
 
     <div class="control-group">
-      <label for="anxietySlider" class="control-label">
-        How anxious are you right now?
-        <span id="anxietyValue" class="control-value">0</span>
+      <label for="tensionSlider" class="control-label">
+        Tension <span id="tensionValue" class="control-value">Calm</span>
       </label>
-      <input type="range" id="anxietySlider" min="-5" max="5" value="0" />
+      <input type="range" id="tensionSlider" min="0" max="100" value="35" />
+      <div class="spectrum-poles" aria-hidden="true">
+        <span>Serene</span>
+        <span>Restless</span>
+      </div>
     </div>
   </Fragment>
 </SketchLayout>

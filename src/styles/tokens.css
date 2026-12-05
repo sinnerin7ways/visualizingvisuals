@@ -12,6 +12,7 @@
   --text-primary: #f2f3f5;
   --text-secondary: #cfd3dc;
   --text-muted: rgba(207, 211, 220, 0.68);
+  --accent-emerald: #4bf1ac;
 
   /* Borders & interactive overlays */
   --border-subtle: #20232b;
@@ -30,7 +31,7 @@
   --text-sm: 0.9rem;
   --text-base: 1rem;
   --text-lg: 1.15rem;
-  --text-title: clamp(1.5rem, 4.8vw, 2.25rem);
+  --text-title: clamp(1.25rem, 5vw, 2.25rem);
   --text-page-title: clamp(2rem, 6vw, 2.9rem);
 
   /* Spacing scale */

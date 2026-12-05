@@ -5,41 +5,86 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 <SketchLayout
   title="Visuals: Perlin Map"
   heading="Perlin Map"
-  message="I dabble in cartography."
+  message="Procedural multi-biome cartography with elevation, moisture, and hillshading."
   pixelated={false}
 >
   <Fragment slot="controls">
     <div class="controls-actions">
-      <button id="paintFrame" class="btn" type="button">Paint</button>
+      <button id="paintFrame" class="btn" type="button">Randomize</button>
       <button id="savePNG" class="btn" type="button">Save PNG</button>
     </div>
 
     <div class="control-group">
-      <label for="depthSlider" class="control-label">
-        Octaves: <span id="depthValue" class="control-value">4</span>
-      </label>
-      <input type="range" id="depthSlider" min="1" max="8" value="4" />
+      <label for="seedInput" class="control-label">World Seed:</label>
+      <input
+        type="text"
+        id="seedInput"
+        placeholder="Enter a seed..."
+        autocomplete="off"
+      />
     </div>
 
     <div class="control-group">
-      <label for="persistSlider" class="control-label">
-        Persistence: <span id="persistValue" class="control-value">0.5</span>
-      </label>
-      <input type="range" id="persistSlider" min="1" max="9" value="5" />
+      <label for="paletteSelect" class="control-label">Map Style:</label>
+      <select id="paletteSelect">
+        <option value="natural" selected>Natural Atlas</option>
+        <option value="parchment">Vintage Parchment</option>
+        <option value="nocturnal">Nocturnal Topo</option>
+      </select>
     </div>
 
     <div class="control-group">
       <label for="seaLevelSlider" class="control-label">
-        Sea Level: <span id="seaLevelValue" class="control-value">0.5</span>
+        Sea Level: <span id="seaLevelValue" class="control-value">0.46</span>
       </label>
-      <input type="range" id="seaLevelSlider" min="0" max="10" value="5" />
+      <input type="range" id="seaLevelSlider" min="25" max="70" value="46" />
+    </div>
+
+    <div class="control-group">
+      <label for="moistureSlider" class="control-label">
+        Climate: <span id="moistureValue" class="control-value">Temperate</span>
+      </label>
+      <input type="range" id="moistureSlider" min="-30" max="30" value="0" />
+      <div class="spectrum-poles" aria-hidden="true">
+        <span>Arid</span>
+        <span>Lush</span>
+      </div>
     </div>
 
     <div class="control-group">
       <label for="sizeSlider" class="control-label">
-        Feature Size: <span id="sizeValue" class="control-value">5</span>
+        Continent Scale: <span id="sizeValue" class="control-value">5</span>
       </label>
       <input type="range" id="sizeSlider" min="1" max="10" value="5" />
+    </div>
+
+    <div class="control-group">
+      <label for="depthSlider" class="control-label">
+        Detail (Octaves): <span id="depthValue" class="control-value">5</span>
+      </label>
+      <input type="range" id="depthSlider" min="1" max="8" value="5" />
+    </div>
+
+    <div class="control-group">
+      <label for="persistSlider" class="control-label">
+        Roughness: <span id="persistValue" class="control-value">0.5</span>
+      </label>
+      <input type="range" id="persistSlider" min="2" max="8" value="5" />
+    </div>
+
+    <div class="controls-actions">
+      <label for="islandMode">
+        <input type="checkbox" id="islandMode" checked />
+        <span>Island</span>
+      </label>
+      <label for="hillshadeMode">
+        <input type="checkbox" id="hillshadeMode" checked />
+        <span>Hillshade</span>
+      </label>
+      <label for="contourMode">
+        <input type="checkbox" id="contourMode" checked />
+        <span>Contours</span>
+      </label>
     </div>
   </Fragment>
 </SketchLayout>

@@ -1,0 +1,65 @@
+---
+import { homeLinks, piVisualizations, visualizations } from '../data/projects';
+
+interface Crumb {
+  label: string;
+  href: string;
+}
+
+const routeTitles = new Map<string, string>([
+  ['/', 'Home'],
+  ...homeLinks.map((item) => [item.href, item.title] as const),
+  ...visualizations.map((item) => [item.href, item.title] as const),
+  ...piVisualizations.map((item) => [item.href, item.title] as const),
+]);
+
+const formatSlug = (segment: string): string =>
+  segment
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
+const segments = Astro.url.pathname
+  .split('/')
+  .filter((segment) => Boolean(segment) && segment !== 'index.html');
+
+const crumbs: Crumb[] =
+  segments.length === 0
+    ? []
+    : [
+        { label: 'Home', href: '/' },
+        ...segments.map((segment, index) => {
+          const href = `/${segments.slice(0, index + 1).join('/')}/`;
+          const label = routeTitles.get(href) ?? formatSlug(segment);
+          return { label, href };
+        }),
+      ];
+---
+
+{
+  crumbs.length > 0 && (
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        {crumbs.map((crumb, index) => {
+          const isCurrent = index === crumbs.length - 1;
+          return (
+            <li>
+              {index > 0 && (
+                <span class="breadcrumbs__sep" aria-hidden="true">
+                  &gt;
+                </span>
+              )}
+              {isCurrent ? (
+                <span class="breadcrumbs__current" aria-current="page">
+                  {crumb.label}
+                </span>
+              ) : (
+                <a href={crumb.href}>{crumb.label}</a>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  )
+}

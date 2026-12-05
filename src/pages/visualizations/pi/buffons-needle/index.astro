@@ -1,0 +1,56 @@
+---
+import SketchLayout from '../../../../layouts/SketchLayout.astro';
+---
+
+<SketchLayout
+  title="Visuals: Buffon's Needle"
+  heading="Buffon's Needle"
+  message="Drop needles across parallel lines to estimate π from the fraction that cross a line."
+  pixelated={false}
+>
+  <Fragment slot="controls">
+    <div class="pi-stats">
+      <div class="pi-stat">
+        <span class="pi-stat__label">Estimate (&pi;)</span>
+        <span id="piEstimate" class="pi-stat__value">&mdash;</span>
+      </div>
+      <div class="pi-stat">
+        <span class="pi-stat__label">Error |est &minus; &pi;|</span>
+        <span id="piError" class="pi-stat__value">&mdash;</span>
+      </div>
+      <div class="pi-stat">
+        <span class="pi-stat__label">Crossings</span>
+        <span id="piCrossings" class="pi-stat__value pi-stat__value--hit">0</span>
+      </div>
+      <div class="pi-stat">
+        <span class="pi-stat__label">Total Needles</span>
+        <span id="piTotal" class="pi-stat__value">0</span>
+      </div>
+    </div>
+
+    <div class="controls-actions">
+      <button id="toggleRun" class="btn" type="button">Pause</button>
+      <button id="resetBtn" class="btn" type="button">Reset</button>
+      <button id="savePNG" class="btn" type="button">Save PNG</button>
+    </div>
+
+    <div class="control-group">
+      <label for="speedSlider" class="control-label">
+        Needles / Frame: <span id="speedValue" class="control-value">20</span>
+      </label>
+      <input type="range" id="speedSlider" min="0" max="5" value="2" />
+    </div>
+
+    <div class="control-group">
+      <label for="ratioSlider" class="control-label">
+        Needle Length (L / D): <span id="ratioValue" class="control-value">0.8&times;</span>
+      </label>
+      <input type="range" id="ratioSlider" min="2" max="10" value="8" />
+    </div>
+  </Fragment>
+</SketchLayout>
+
+<script>
+  import { mountBuffonsNeedle } from '../../../../sketches/buffonsNeedle';
+  mountBuffonsNeedle('canvas-container');
+</script>

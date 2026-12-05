@@ -1,0 +1,67 @@
+---
+import SketchLayout from '../../../layouts/SketchLayout.astro';
+---
+
+<SketchLayout
+  title="Visuals: Conway's Game of Life"
+  heading="Conway's Game of Life"
+  message="Tap or drag to paint cells and watch simple rules spark emergent life."
+  pixelated={true}
+  interactive={true}
+>
+  <Fragment slot="controls">
+    <div class="pi-stats">
+      <div class="pi-stat">
+        <span class="pi-stat__label">Generation</span>
+        <span id="golGen" class="pi-stat__value">0</span>
+      </div>
+      <div class="pi-stat">
+        <span class="pi-stat__label">Live Cells</span>
+        <span id="golLive" class="pi-stat__value pi-stat__value--hit">0</span>
+      </div>
+    </div>
+
+    <div class="controls-actions">
+      <button id="toggleRun" class="btn" type="button">Pause</button>
+      <button id="stepBtn" class="btn" type="button">Step</button>
+      <button id="randomBtn" class="btn" type="button">Random</button>
+      <button id="clearBtn" class="btn" type="button">Clear</button>
+      <button id="savePNG" class="btn" type="button">Save PNG</button>
+    </div>
+
+    <div class="control-group">
+      <label for="presetSelect" class="control-label">Pattern Preset:</label>
+      <select id="presetSelect">
+        <option value="gosper" selected>Gosper Glider Gun</option>
+        <option value="pulsar">Pulsar</option>
+        <option value="r-pentomino">R-Pentomino</option>
+        <option value="glider">Glider</option>
+        <option value="random">Random Soup</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="speedSlider" class="control-label">
+        Speed: <span id="speedValue" class="control-value">12 /s</span>
+      </label>
+      <input type="range" id="speedSlider" min="1" max="30" value="12" />
+    </div>
+
+    <div class="control-group">
+      <label for="gridSlider" class="control-label">
+        Grid Size: <span id="gridValue" class="control-value">48&times;48</span>
+      </label>
+      <input type="range" id="gridSlider" min="0" max="3" value="1" />
+    </div>
+
+    <label class="control-label" for="wrapEdges">
+      <input type="checkbox" id="wrapEdges" checked />
+      <span>Wrap Edges</span>
+    </label>
+  </Fragment>
+</SketchLayout>
+
+<script>
+  import { mountGameOfLife } from '../../../sketches/gameOfLife';
+  mountGameOfLife('canvas-container');
+</script>

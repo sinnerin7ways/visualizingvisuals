@@ -7,6 +7,7 @@ interface Props {
   message: string;
   description?: string;
   pixelated?: boolean;
+  interactive?: boolean;
 }
 
 const {
@@ -15,16 +16,16 @@ const {
   message,
   description = message,
   pixelated = true,
+  interactive = false,
 } = Astro.props;
 
 const hasControls = Astro.slots.has('controls');
 ---
 
 <BaseLayout title={title} description={description}>
-  <a href="/visualizations/" class="back-link">&larr; Code Visuals</a>
   <h1 class="page-title">{heading}</h1>
   <section class="page-intro">
-    <p id="message">{message}</p>
+    <p id="message" aria-live="polite">{message}</p>
   </section>
 
   <div
@@ -35,7 +36,13 @@ const hasControls = Astro.slots.has('controls');
   >
     <div
       id="canvas-container"
-      class:list={['canvas-stage', { 'canvas-stage--pixelated': pixelated }]}
+      class:list={[
+        'canvas-stage',
+        {
+          'canvas-stage--pixelated': pixelated,
+          'canvas-stage--interactive': interactive,
+        },
+      ]}
     >
     </div>
 

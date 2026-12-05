@@ -12,7 +12,14 @@ const { items } = Astro.props;
   {
     items.map((item) => (
       <a href={item.href} class="project-link">
-        <img src={item.icon} alt={item.alt} loading="lazy" />
+        <img
+          src={item.icon}
+          alt=""
+          width="130"
+          height="130"
+          loading="lazy"
+          decoding="async"
+        />
         <span>{item.title}</span>
       </a>
     ))

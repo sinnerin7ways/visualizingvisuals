@@ -5,17 +5,80 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 <SketchLayout
   title="Visuals: Time Tank"
   heading="Time Tank"
-  message="The tank of time."
+  message="A living pixel-art aquarium clock—tap the glass for bubbles."
   pixelated={true}
 >
   <Fragment slot="controls">
+    <div class="pi-stats">
+      <div class="pi-stat">
+        <span class="pi-stat__label">Time</span>
+        <span id="tankTime" class="pi-stat__value">&mdash;</span>
+      </div>
+      <div class="pi-stat">
+        <span class="pi-stat__label">Date &middot; Light</span>
+        <span class="pi-stat__value">
+          <span id="tankDate">&mdash;</span> &middot; <span id="tankPhase">&mdash;</span>
+        </span>
+      </div>
+    </div>
+
     <div class="controls-actions">
+      <button id="liveTimeBtn" class="btn" type="button">Live</button>
       <button id="saveFrame" class="btn" type="button">Save PNG</button>
     </div>
+
+    <div class="control-group">
+      <label for="timeScrub" class="control-label">
+        Preview Time: <span id="timeScrubValue" class="control-value">Live</span>
+      </label>
+      <input type="range" id="timeScrub" min="0" max="1439" value="720" />
+      <div class="spectrum-poles" aria-hidden="true">
+        <span>12 AM</span>
+        <span>12 PM</span>
+        <span>11:59 PM</span>
+      </div>
+    </div>
+
+    <ul class="tank-legend" aria-label="How to read the tank">
+      <li><strong>Fish:</strong> Hour &amp; AM (low) / PM (high)</li>
+      <li><strong>Shrimp:</strong> Seconds across the sand</li>
+      <li><strong>Big Bubbles:</strong> Month (1&ndash;12)</li>
+      <li><strong>Small Bubbles:</strong> Day of month</li>
+    </ul>
   </Fragment>
 </SketchLayout>
 
+<style>
+  .tank-legend {
+    width: 100%;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    background-color: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    text-align: left;
+  }
+
+  .tank-legend strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+</style>
+
 <script>
   import { mountTimeTank } from '../../../sketches/timeTank';
-  mountTimeTank('canvas-container', { saveButtonId: 'saveFrame' });
+  mountTimeTank('canvas-container', {
+    saveButtonId: 'saveFrame',
+    timeReadoutId: 'tankTime',
+    dateReadoutId: 'tankDate',
+    phaseReadoutId: 'tankPhase',
+    scrubSliderId: 'timeScrub',
+    scrubValueId: 'timeScrubValue',
+    liveButtonId: 'liveTimeBtn',
+  });
 </script>

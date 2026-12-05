@@ -1,10 +1,17 @@
 import p5 from 'p5';
 import { createPrng, type SeededRandom } from './prng';
-import { CANVAS_SURFACE_HEX, formatTimestamp } from './utils';
+import {
+  CANVAS_SURFACE_HEX,
+  createGrainTile,
+  debounce,
+  formatTimestamp,
+  hexToRgba,
+  labelCanvas,
+  syncUrlSeed,
+} from './utils';
 import {
   buildWallpaperRecipe,
   describeRecipe,
-  hexToRgba,
   type PatternStyle,
   type WallpaperRecipe,
 } from './wallpaperRecipe';
@@ -642,12 +649,7 @@ export function mountProceduralWallpaper(containerId: string): p5 | null {
   const container = document.getElementById(containerId);
   if (!container) return null;
 
-  // Reusable 256x256 offscreen grain tile (avoids reallocating canvas per redraw)
-  const grainTile = document.createElement('canvas');
-  grainTile.width = 256;
-  grainTile.height = 256;
-  const grainCtx = grainTile.getContext('2d');
-  const grainImgData = grainCtx?.createImageData(256, 256) ?? null;
+  const { drawGrain } = createGrainTile(256);
 
   const drawFinish = (
     p: p5,
@@ -663,42 +665,18 @@ export function mountProceduralWallpaper(containerId: string): p5 | null {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
-    if (grainCtx && grainImgData) {
-      const data = grainImgData.data;
-      const alpha = recipe.grainAlpha;
-      for (let i = 0; i < data.length; i += 4) {
-        const v = rng.int(0, 255);
-        data[i] = v;
-        data[i + 1] = v;
-        data[i + 2] = v;
-        data[i + 3] = alpha;
-      }
-      grainCtx.putImageData(grainImgData, 0, 0);
-      const pat = ctx.createPattern(grainTile, 'repeat');
-      if (pat) {
-        ctx.fillStyle = pat;
-        ctx.fillRect(0, 0, w, h);
-      }
-    }
+    drawGrain(ctx, w, h, recipe.grainAlpha, rng);
   };
 
   return new p5((p: p5) => {
     let currentAspect: AspectRatio = 'square';
     let currentSeed = '';
-    let inputTimer: number | null = null;
 
     const aspectRadios = document.querySelectorAll<HTMLInputElement>('input[name="aspectRatio"]');
     const seedInput = document.getElementById('seedInput') as HTMLInputElement | null;
     const randomizeBtn = document.getElementById('randomizeBtn') as HTMLButtonElement | null;
     const saveBtn = document.getElementById('savePNG') as HTMLButtonElement | null;
     const messageEl = document.getElementById('message');
-
-    const syncUrlSeed = (seed: string): void => {
-      const url = new URL(window.location.href);
-      if (seed) url.searchParams.set('seed', seed);
-      else url.searchParams.delete('seed');
-      window.history.replaceState({}, '', url.toString());
-    };
 
     const getSelectedAspect = (): AspectRatio => {
       const val = document.querySelector<HTMLInputElement>('input[name="aspectRatio"]:checked')?.value;
@@ -713,11 +691,15 @@ export function mountProceduralWallpaper(containerId: string): p5 | null {
       p.redraw();
     };
 
+    const handleSeedInput = debounce(() => {
+      if (!seedInput) return;
+      currentSeed = seedInput.value.trim();
+      syncUrlSeed(currentSeed);
+      p.redraw();
+    }, 180);
+
     const randomize = (): void => {
-      if (inputTimer !== null) {
-        window.clearTimeout(inputTimer);
-        inputTimer = null;
-      }
+      handleSeedInput.cancel();
       currentSeed = Math.random().toString(36).slice(2, 10);
       if (seedInput) seedInput.value = currentSeed;
       syncUrlSeed(currentSeed);
@@ -735,6 +717,7 @@ export function mountProceduralWallpaper(containerId: string): p5 | null {
       p.createCanvas(width, height);
       p.pixelDensity(1);
       p.noLoop();
+      labelCanvas(p.drawingContext as CanvasRenderingContext2D, 'Procedural Wallpaper generative canvas');
 
       aspectRadios.forEach((radio) =>
         radio.addEventListener('change', () => {
@@ -742,22 +725,12 @@ export function mountProceduralWallpaper(containerId: string): p5 | null {
         })
       );
 
-      seedInput?.addEventListener('input', () => {
-        if (inputTimer !== null) window.clearTimeout(inputTimer);
-        inputTimer = window.setTimeout(() => {
-          currentSeed = seedInput.value.trim();
-          syncUrlSeed(currentSeed);
-          p.redraw();
-        }, 180);
-      });
+      seedInput?.addEventListener('input', handleSeedInput);
 
       seedInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          if (inputTimer !== null) {
-            window.clearTimeout(inputTimer);
-            inputTimer = null;
-          }
+          handleSeedInput.cancel();
           currentSeed = seedInput.value.trim();
           syncUrlSeed(currentSeed);
           p.redraw();

@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ProjectIconGrid from '../../../components/ProjectIconGrid.astro';
+import { piVisualizations } from '../../../data/projects';
+
+const sortedPiVisualizations = [...piVisualizations].sort((a, b) =>
+  a.title.localeCompare(b.title)
+);
+---
+
+<BaseLayout
+  title="Visuals: Pi Visuals"
+  description="Interactive visualizations for calculating and approximating pi."
+>
+  <h1 class="page-title">Pi Visuals</h1>
+  <section class="page-intro">
+    <p>Interactive experiments that approximate &pi; in code.</p>
+  </section>
+
+  {
+    sortedPiVisualizations.length > 0 ? (
+      <ProjectIconGrid items={sortedPiVisualizations} />
+    ) : (
+      <p class="page-intro">First Pi visualizations coming soon.</p>
+    )
+  }
+</BaseLayout>

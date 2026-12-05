@@ -1,4 +1,7 @@
 import { createPrng, formatSeedHex, hashStringToUint32, type SeededRandom } from './prng';
+import { hexToRgba, hsbToHex } from './utils';
+
+export { hexToRgba, hsbToHex };
 
 export type WallpaperTheme = 'nocturne' | 'dusk' | 'paper' | 'neon' | 'earth';
 export type ColorHarmony = 'analogous' | 'split-complementary' | 'triadic' | 'monochrome' | 'duotone';
@@ -41,31 +44,6 @@ export interface WallpaperRecipe {
   anchorY: number;
   vignetteStrength: number;
   grainAlpha: number;
-}
-
-/** Converts HSB (h: 0..360, s: 0..100, b: 0..100) to #rrggbb. */
-export function hsbToHex(h: number, s: number, b: number): string {
-  const hue = ((h % 360) + 360) % 360;
-  const sat = Math.max(0, Math.min(100, s)) / 100;
-  const val = Math.max(0, Math.min(100, b)) / 100;
-  const c = val * sat;
-  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const m = val - c;
-  const rgb: [number, number, number] =
-    hue < 60 ? [c, x, 0] :
-    hue < 120 ? [x, c, 0] :
-    hue < 180 ? [0, c, x] :
-    hue < 240 ? [0, x, c] :
-    hue < 300 ? [x, 0, c] : [c, 0, x];
-
-  return '#' + rgb.map((n) => Math.round((n + m) * 255).toString(16).padStart(2, '0')).join('');
-}
-
-/** Converts #rrggbb to rgba(r, g, b, alpha). */
-export function hexToRgba(hex: string, alpha: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const a = Math.max(0, Math.min(1, alpha)).toFixed(3);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 }
 
 const HARMONY_OFFSETS: Record<ColorHarmony, readonly [number, number, number, number]> = {

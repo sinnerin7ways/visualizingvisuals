@@ -69,15 +69,15 @@ textarea:focus-visible {
 .site-header {
   width: 100%;
   min-height: var(--header-height);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-3);
   background-color: var(--surface-header);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-subtle);
   display: grid;
-  grid-template-columns: 64px 1fr 64px;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   position: sticky;
   top: 0;
   z-index: 200;
@@ -110,20 +110,54 @@ main {
   padding: var(--space-5) var(--space-4) var(--space-8);
 }
 
-.back-link {
+.breadcrumbs {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-1);
+}
+
+.breadcrumbs ol {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+}
+
+.breadcrumbs li {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
   min-height: var(--tap-target);
-  padding: 0 var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--text-base);
+  padding: 0 var(--space-1);
   color: var(--text-secondary);
   transition: color var(--ease-fast);
 }
 
+.breadcrumbs__sep {
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.breadcrumbs__current {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-1);
+  color: var(--text-primary);
+}
+
 @media (hover: hover) {
-  .back-link:hover {
+  .breadcrumbs a:hover {
     color: var(--text-primary);
   }
 }
@@ -172,6 +206,8 @@ main {
 .project-link img {
   width: clamp(80px, 18vw, 130px);
   height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
   border-radius: var(--radius-lg);
   background-color: var(--surface-1);
   border: 1px solid var(--border-subtle);
@@ -304,6 +340,11 @@ main {
   image-rendering: pixelated;
 }
 
+.canvas-stage--interactive canvas {
+  touch-action: none !important;
+  cursor: crosshair;
+}
+
 /* 7. Buttons */
 .btn {
   display: inline-flex;
@@ -329,7 +370,7 @@ main {
 }
 
 @media (hover: hover) {
-  .btn:hover {
+  .btn:hover:not(:disabled) {
     background-color: var(--btn-bg-hover);
     border-color: var(--border-strong);
     transform: translateY(-1px);
@@ -338,8 +379,13 @@ main {
   }
 }
 
-.btn:active {
+.btn:active:not(:disabled) {
   transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* 8. Interactive Sketch Controls Panel */
@@ -395,6 +441,12 @@ main {
   color: var(--text-secondary);
 }
 
+.controls-panel label:has(input[type="checkbox"]),
+.controls-panel label:has(input[type="radio"]) {
+  min-height: var(--tap-target);
+  cursor: pointer;
+}
+
 .control-value {
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -404,6 +456,52 @@ main {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 1px 8px;
+}
+
+.spectrum-poles {
+  width: 100%;
+  max-width: 260px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: -6px;
+}
+
+.pi-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.pi-stat {
+  background-color: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.pi-stat__label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.pi-stat__value {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.pi-stat__value--hit {
+  color: var(--accent-emerald);
 }
 
 .controls-panel input[type="text"],
@@ -467,6 +565,8 @@ main {
 @media (min-width: 640px) {
   .site-header {
     padding: var(--space-4) var(--space-5);
+    grid-template-columns: 64px 1fr 64px;
+    gap: var(--space-2);
   }
 
   main {
