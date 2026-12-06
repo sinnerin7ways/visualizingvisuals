@@ -246,3 +246,113 @@ export function isFocusedOnInteractiveControl(
   }
   return false;
 }
+
+/** Reads and hydrates a JSON store from localStorage, falling back cleanly on error. */
+export function readLocalStore<T>(
+  key: string,
+  createDefault: () => T,
+  hydrate: (parsed: Partial<T>) => T
+): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return createDefault();
+    return hydrate(JSON.parse(raw) as Partial<T>);
+  } catch {
+    return createDefault();
+  }
+}
+
+/** Safely writes a JSON store to localStorage, ignoring quota/private-mode errors. */
+export function writeLocalStore(key: string, store: unknown): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(store));
+  } catch {
+    // Ignore storage quota or private-mode errors.
+  }
+}
+
+/** Computes updated current/max streaks for a daily game result. */
+export function advanceDailyStreak(
+  lastDate: string | null,
+  nextDate: string,
+  currentStreak: number,
+  maxStreak: number,
+  won: boolean
+): { currentStreak: number; maxStreak: number } {
+  if (!won) {
+    return { currentStreak: 0, maxStreak };
+  }
+  const continued = lastDate !== null && isConsecutiveDay(lastDate, nextDate);
+  const nextCurrent = continued ? currentStreak + 1 : 1;
+  return {
+    currentStreak: nextCurrent,
+    maxStreak: Math.max(maxStreak, nextCurrent),
+  };
+}
+
+/**
+ * Checks whether existing daily progress for today should be reused (syncing
+ * puzzleNumber when sources match, or preserving in-progress local play).
+ */
+export function shouldReuseDailyProgress<
+  T extends { date: string; source: DailyPuzzleSource; puzzleNumber: number },
+>(
+  existing: T | null,
+  meta: { date: string; source: DailyPuzzleSource; puzzleNumber: number },
+  hasProgress: (entry: T) => boolean
+): existing is T {
+  if (!existing || existing.date !== meta.date) return false;
+  if (existing.source === meta.source) {
+    existing.puzzleNumber = meta.puzzleNumber;
+    return true;
+  }
+  return hasProgress(existing);
+}
+
+/**
+ * Builds an accessible on-screen QWERTY keyboard inside `container` and returns
+ * a map of key identifiers to their button elements.
+ */
+export function buildDailyKeyboard(
+  container: HTMLElement,
+  rows: readonly (readonly string[])[],
+  onKey: (key: string) => void
+): Map<string, HTMLButtonElement> {
+  const frag = document.createDocumentFragment();
+  const keyButtons = new Map<string, HTMLButtonElement>();
+
+  for (const rowKeys of rows) {
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'daily-kb-row';
+
+    for (const key of rowKeys) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'daily-key';
+      btn.dataset.key = key;
+
+      if (key === 'enter' || key === 'backspace') {
+        btn.classList.add('daily-key--wide');
+        btn.textContent = key === 'enter' ? 'Enter' : '⌫';
+        btn.setAttribute('aria-label', key === 'enter' ? 'Submit guess' : 'Delete letter');
+      } else {
+        const upper = key.toUpperCase();
+        btn.textContent = upper;
+        btn.setAttribute('aria-label', upper);
+      }
+
+      btn.addEventListener('click', () => {
+        btn.blur();
+        onKey(key);
+      });
+
+      rowDiv.appendChild(btn);
+      keyButtons.set(key, btn);
+    }
+
+    frag.appendChild(rowDiv);
+  }
+
+  container.replaceChildren(frag);
+  return keyButtons;
+}

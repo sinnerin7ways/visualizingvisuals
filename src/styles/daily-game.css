@@ -1,5 +1,14 @@
 /* Shared, uniform UI chrome for all Daily Games (Across, Clusters, Letters) */
 
+:root {
+  --daily-green: var(--accent-emerald, #4bf1ac);
+  --daily-gold: #f5b841;
+  --daily-cyan: #38e8ff;
+  --daily-purple: #c58aff;
+  --daily-rose: #ff5e7e;
+  --daily-muted: #52586a;
+}
+
 .daily-shell {
   width: min(100%, var(--daily-max-width, 540px));
   margin: 0 auto;
@@ -469,6 +478,13 @@
   border-radius: 50%;
   flex-shrink: 0;
 }
+
+.daily-swatch__dot--green { background: var(--daily-green); }
+.daily-swatch__dot--gold { background: var(--daily-gold); }
+.daily-swatch__dot--cyan { background: var(--daily-cyan); }
+.daily-swatch__dot--purple { background: var(--daily-purple); }
+.daily-swatch__dot--rose { background: var(--daily-rose); }
+.daily-swatch__dot--muted { background: var(--daily-muted); }
 
 /* Loading Placeholder */
 .daily-skeleton {

@@ -1,176 +1,74 @@
 ---
-import '../../../../styles/daily-game.css';
 import '../../../../styles/letters.css';
-import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import DailyGameLayout from '../../../../layouts/DailyGameLayout.astro';
 ---
 
-<BaseLayout
+<DailyGameLayout
+  gameId="letters"
   title="Visuals: Letters"
+  heading="Letters"
+  intro="Guess today's 5-letter word in six tries."
   description="Guess today's five-letter word in six tries."
+  bannerId="letters-solution-reveal"
+  bannerClass="letters-solution-reveal"
+  stats={[
+    { id: 'letters-stat-played', label: 'Played', initial: '0' },
+    { id: 'letters-stat-winpct', label: 'Win %', initial: '0%' },
+    { id: 'letters-stat-streak', label: 'Streak', initial: '0' },
+    { id: 'letters-stat-maxstreak', label: 'Max', initial: '0' },
+  ]}
 >
-  <h1 class="page-title">Letters</h1>
-  <section class="page-intro">
-    <p>Guess today's 5-letter word in six tries.</p>
-  </section>
+  <button slot="toolbar-extra" id="letters-settings-btn" class="daily-btn" type="button">
+    Options
+  </button>
 
-  <div id="letters-app" class="daily-shell letters-shell">
-    <div id="letters-toast" class="daily-toast" role="status" aria-live="polite"></div>
-
-    <header class="daily-toolbar">
-      <div class="daily-meta">
-        <span id="letters-puzzle-meta">Loading…</span>
-        <span id="letters-source-badge" class="daily-badge" data-source="local">
-          Local Daily
-        </span>
-      </div>
-
-      <div class="daily-actions">
-        <button
-          id="letters-help-btn"
-          class="daily-btn daily-btn--icon"
-          type="button"
-          aria-label="How to play"
-        >
-          ?
-        </button>
-        <button id="letters-mute-btn" class="daily-btn" type="button" aria-pressed="true">
-          Sound: On
-        </button>
-        <button id="letters-stats-btn" class="daily-btn" type="button">
-          Stats
-        </button>
-        <button id="letters-settings-btn" class="daily-btn" type="button">
-          Options
-        </button>
-      </div>
-    </header>
-
-    <div
-      id="letters-board"
-      class="letters-board"
-      role="grid"
-      aria-label="Letters game board"
-    >
-    </div>
-
-    <div
-      id="letters-keyboard"
-      class="daily-keyboard"
-      role="group"
-      aria-label="On-screen keyboard"
-    >
-    </div>
-  </div>
-
-  <!-- How to Play Modal -->
   <div
-    id="letters-help-modal"
-    class="daily-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="letters-help-title"
-    hidden
+    id="letters-board"
+    class="letters-board"
+    role="grid"
+    aria-label="Letters game board"
   >
-    <div class="daily-modal__card">
-      <div class="daily-modal__header">
-        <h2 id="letters-help-title" class="daily-modal__title">How to Play</h2>
-        <button
-          type="button"
-          class="daily-modal__close"
-          data-close-modal
-          aria-label="Close instructions"
-        >
-          ✕
-        </button>
-      </div>
-
-      <ul class="daily-help-list">
-        <li>Guess the <strong>5-letter word</strong> in 6 tries.</li>
-        <li>Each guess must be a valid 5-letter word. Press <strong>Enter</strong> to submit.</li>
-        <li>Tile colors update after each guess to show how close your letters are.</li>
-      </ul>
-
-      <div class="daily-help-swatches">
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #4bf1ac;"></span>
-          Correct spot
-        </span>
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #f5b841;"></span>
-          Wrong spot
-        </span>
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #52586a;"></span>
-          Not in word
-        </span>
-      </div>
-    </div>
   </div>
 
-  <!-- Stats Modal -->
   <div
-    id="letters-stats-modal"
-    class="daily-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="letters-stats-title"
-    hidden
+    id="letters-keyboard"
+    class="daily-keyboard"
+    role="group"
+    aria-label="On-screen keyboard"
   >
-    <div class="daily-modal__card">
-      <div class="daily-modal__header">
-        <h2 id="letters-stats-title" class="daily-modal__title">Statistics</h2>
-        <button
-          type="button"
-          class="daily-modal__close"
-          data-close-modal
-          aria-label="Close statistics"
-        >
-          ✕
-        </button>
-      </div>
-
-      <p
-        id="letters-solution-reveal"
-        class="daily-modal__banner letters-solution-reveal"
-        hidden
-      ></p>
-
-      <div class="daily-stats-grid">
-        <div class="daily-stat-box">
-          <span id="letters-stat-played" class="daily-stat-val">0</span>
-          <span class="daily-stat-lbl">Played</span>
-        </div>
-        <div class="daily-stat-box">
-          <span id="letters-stat-winpct" class="daily-stat-val">0%</span>
-          <span class="daily-stat-lbl">Win %</span>
-        </div>
-        <div class="daily-stat-box">
-          <span id="letters-stat-streak" class="daily-stat-val">0</span>
-          <span class="daily-stat-lbl">Streak</span>
-        </div>
-        <div class="daily-stat-box">
-          <span id="letters-stat-maxstreak" class="daily-stat-val">0</span>
-          <span class="daily-stat-lbl">Max</span>
-        </div>
-      </div>
-
-      <h3 class="letters-section-label">Guess Distribution</h3>
-      <div id="letters-distribution" class="letters-distribution"></div>
-
-      <div class="daily-modal__footer">
-        <div class="daily-next-wrap">
-          <span class="daily-next-label">Next Puzzle</span>
-          <span id="letters-countdown" class="daily-countdown">--:--:--</span>
-        </div>
-        <button id="letters-share-btn" type="button" class="daily-share-btn" hidden>
-          Share Results
-        </button>
-      </div>
-    </div>
   </div>
+
+  <Fragment slot="help">
+    <ul class="daily-help-list">
+      <li>Guess the <strong>5-letter word</strong> in 6 tries.</li>
+      <li>Each guess must be a valid 5-letter word. Press <strong>Enter</strong> to submit.</li>
+      <li>Tile colors update after each guess to show how close your letters are.</li>
+    </ul>
+
+    <div class="daily-help-swatches">
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--green"></span>
+        Correct spot
+      </span>
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--gold"></span>
+        Wrong spot
+      </span>
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--muted"></span>
+        Not in word
+      </span>
+    </div>
+  </Fragment>
+
+  <Fragment slot="stats-extra">
+    <h3 class="letters-section-label">Guess Distribution</h3>
+    <div id="letters-distribution" class="letters-distribution"></div>
+  </Fragment>
 
   <!-- Options Modal -->
   <div
+    slot="modals-extra"
     id="letters-settings-modal"
     class="daily-modal"
     role="dialog"
@@ -212,7 +110,7 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
       </label>
     </div>
   </div>
-</BaseLayout>
+</DailyGameLayout>
 
 <script>
   import { mountLettersGame } from '../../../../games/letters/index';

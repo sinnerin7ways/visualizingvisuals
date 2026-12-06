@@ -1,4 +1,5 @@
 import {
+  buildDailyKeyboard,
   copyShareText,
   createModalController,
   createToastController,
@@ -12,13 +13,11 @@ import { checkAcrossCells, fetchAcrossMeta, revealAcrossCells } from './api';
 import { AcrossAudio } from './audio';
 import {
   buildShareText,
-  computeCellNumbers,
   findClueForCell,
   formatDuration,
   fromIndex,
   getClueIndices,
   getWordIndices,
-  GRID_SIZE,
   isBoardFilled,
   isClueFilled,
   isPlayable,
@@ -37,6 +36,13 @@ import type {
   ClueEntry,
   Direction,
 } from './types';
+import {
+  buildAcrossBoardDOM,
+  buildAcrossCluesDOM,
+  clueKey,
+  renderAcrossSkeleton,
+  renderAcrossStatsModal,
+} from './ui';
 
 const KEYBOARD_ROWS: readonly (readonly string[])[] = [
   ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
@@ -86,10 +92,8 @@ export async function mountAcrossGame(): Promise<void> {
   let direction: Direction = 'across';
   let isChecking = false;
 
-  const cellEls: HTMLButtonElement[] = [];
-  const clueItemEls = new Map<string, HTMLButtonElement>();
-
-  const clueKey = (c: ClueEntry) => `${c.direction}:${c.number}`;
+  let cellEls: HTMLButtonElement[] = [];
+  let clueItemEls = new Map<string, HTMLButtonElement>();
 
   function updateControlButtons(): void {
     const playing = Boolean(meta && progress && progress.status === 'playing');
@@ -98,18 +102,6 @@ export async function mountAcrossGame(): Promise<void> {
     if (checkWordBtn) checkWordBtn.disabled = disabled;
     if (checkAllBtn) checkAllBtn.disabled = disabled;
     if (revealBtn) revealBtn.disabled = disabled;
-  }
-
-  function renderLoadingSkeleton(): void {
-    const frag = document.createDocumentFragment();
-    boardEl!.style.setProperty('--grid-size', String(GRID_SIZE));
-    for (let i = 0; i < GRID_SIZE * GRID_SIZE; i++) {
-      const cell = document.createElement('div');
-      cell.className = 'across-cell across-cell--skeleton daily-skeleton';
-      cell.setAttribute('aria-hidden', 'true');
-      frag.appendChild(cell);
-    }
-    boardEl!.replaceChildren(frag);
   }
 
   function getOrderedClues(): ClueEntry[] {
@@ -140,7 +132,6 @@ export async function mountAcrossGame(): Promise<void> {
     activeRow = row;
     activeCol = col;
 
-    // Ensure current direction actually forms a multi-letter word here
     if (getWordIndices(meta.mask, activeRow, activeCol, direction).length <= 1) {
       const alt: Direction = direction === 'across' ? 'down' : 'across';
       if (getWordIndices(meta.mask, activeRow, activeCol, alt).length > 1) {
@@ -169,118 +160,6 @@ export async function mountAcrossGame(): Promise<void> {
     const curIdx = current ? all.findIndex((c) => clueKey(c) === clueKey(current)) : -1;
     const nextIdx = (curIdx + delta + all.length) % all.length;
     selectClue(all[nextIdx]);
-  }
-
-  function buildBoardDOM(): void {
-    if (!meta) return;
-    cellNumbers = computeCellNumbers(meta.mask);
-    const frag = document.createDocumentFragment();
-    cellEls.length = 0;
-
-    boardEl!.style.setProperty('--grid-size', String(meta.size));
-
-    for (let r = 0; r < meta.size; r++) {
-      for (let c = 0; c < meta.size; c++) {
-        const idx = toIndex(r, c, meta.size);
-        const blocked = !isPlayable(meta.mask, r, c);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = blocked ? 'across-cell across-cell--block' : 'across-cell';
-        btn.dataset.index = String(idx);
-
-        if (blocked) {
-          btn.disabled = true;
-          btn.setAttribute('aria-hidden', 'true');
-          btn.tabIndex = -1;
-        } else {
-          const num = cellNumbers.get(idx);
-          if (num) {
-            const numSpan = document.createElement('span');
-            numSpan.className = 'across-cell__num';
-            numSpan.setAttribute('aria-hidden', 'true');
-            numSpan.textContent = String(num);
-            btn.appendChild(numSpan);
-          }
-          const letterSpan = document.createElement('span');
-          letterSpan.className = 'across-cell__letter';
-          letterSpan.setAttribute('aria-hidden', 'true');
-          btn.appendChild(letterSpan);
-
-          btn.addEventListener('click', () => {
-            audio.unlock();
-            selectCell(r, c);
-          });
-        }
-
-        frag.appendChild(btn);
-        cellEls.push(btn);
-      }
-    }
-    boardEl!.replaceChildren(frag);
-  }
-
-  function buildClueListsDOM(): void {
-    if (!meta || !acrossCluesEl || !downCluesEl) return;
-    clueItemEls.clear();
-
-    const renderList = (container: HTMLElement, list: readonly ClueEntry[]) => {
-      const frag = document.createDocumentFragment();
-      for (const clue of list) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'across-clue-item';
-
-        const num = document.createElement('span');
-        num.className = 'across-clue-item__num';
-        num.textContent = String(clue.number);
-
-        const text = document.createElement('span');
-        text.className = 'across-clue-item__text';
-        text.textContent = clue.clue;
-
-        btn.append(num, text);
-        btn.addEventListener('click', () => {
-          btn.blur();
-          audio.unlock();
-          selectClue(clue);
-        });
-
-        frag.appendChild(btn);
-        clueItemEls.set(clueKey(clue), btn);
-      }
-      container.replaceChildren(frag);
-    };
-
-    renderList(acrossCluesEl, meta.clues.across);
-    renderList(downCluesEl, meta.clues.down);
-  }
-
-  function buildKeyboardDOM(): void {
-    const frag = document.createDocumentFragment();
-    for (const rowKeys of KEYBOARD_ROWS) {
-      const rowDiv = document.createElement('div');
-      rowDiv.className = 'daily-kb-row';
-
-      for (const key of rowKeys) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className =
-          key === 'backspace' ? 'daily-key daily-key--wide' : 'daily-key';
-        btn.textContent = key === 'backspace' ? '⌫' : key.toUpperCase();
-        btn.setAttribute(
-          'aria-label',
-          key === 'backspace' ? 'Delete letter' : key.toUpperCase()
-        );
-        btn.addEventListener('click', () => {
-          btn.blur();
-          audio.unlock();
-          void handleKeyInput(key);
-        });
-        rowDiv.appendChild(btn);
-      }
-      frag.appendChild(rowDiv);
-    }
-    keyboardEl!.replaceChildren(frag);
   }
 
   function renderBoardAndClues(): void {
@@ -343,40 +222,8 @@ export async function mountAcrossGame(): Promise<void> {
     updateControlButtons();
   }
 
-  function updateStatsModal(): void {
-    const { stats } = store;
-    const avgSec = stats.solved > 0 ? Math.round(stats.totalSeconds / stats.solved) : 0;
-
-    const pairs: [string, string | number][] = [
-      ['across-stat-solved', stats.solved],
-      ['across-stat-streak', stats.currentStreak],
-      ['across-stat-best', stats.bestSeconds !== null ? formatDuration(stats.bestSeconds) : '—'],
-      ['across-stat-avg', stats.solved > 0 ? formatDuration(avgSec) : '—'],
-    ];
-    for (const [id, val] of pairs) {
-      const el = $(id);
-      if (el) el.textContent = String(val);
-    }
-
-    if (solveBannerEl) {
-      if (progress?.status === 'solved') {
-        const strong = document.createElement('strong');
-        strong.textContent = formatDuration(progress.elapsedSeconds);
-        solveBannerEl.replaceChildren(
-          document.createTextNode(
-            progress.assisted ? 'Completed (assisted) in ' : 'Solved cleanly in '
-          ),
-          strong
-        );
-        solveBannerEl.hidden = false;
-      } else {
-        solveBannerEl.hidden = true;
-      }
-    }
-
-    if (shareBtn) shareBtn.hidden = progress?.status !== 'solved';
-    if (countdownEl) countdownEl.textContent = formatCountdownToMidnight();
-  }
+  const updateStatsModal = (): void =>
+    renderAcrossStatsModal(store, progress, { solveBannerEl, shareBtn, countdownEl });
 
   async function runCheck(indices?: number[], silentOnIncomplete = false): Promise<void> {
     if (!meta || !progress || progress.status === 'solved' || isChecking) return;
@@ -573,8 +420,11 @@ export async function mountAcrossGame(): Promise<void> {
     }
   }
 
-  renderLoadingSkeleton();
-  buildKeyboardDOM();
+  renderAcrossSkeleton(boardEl);
+  buildDailyKeyboard(keyboardEl, KEYBOARD_ROWS, (key) => {
+    audio.unlock();
+    void handleKeyInput(key);
+  });
   syncMuteButton(muteBtn, audio.isMuted());
   updateControlButtons();
 
@@ -642,9 +492,7 @@ export async function mountAcrossGame(): Promise<void> {
       return;
     }
     if (e.key === ' ') {
-      if (isFocusedOnInteractiveControl(e.target, '.across-cell, .daily-key')) {
-        return;
-      }
+      if (isFocusedOnInteractiveControl(e.target, '.across-cell, .daily-key')) return;
       e.preventDefault();
       selectCell(activeRow, activeCol);
       return;
@@ -682,7 +530,6 @@ export async function mountAcrossGame(): Promise<void> {
     }
   });
 
-  // Pause-aware solve timer + modal countdown ticker
   window.setInterval(() => {
     if (statsModal && !statsModal.hidden && countdownEl) {
       countdownEl.textContent = formatCountdownToMidnight();
@@ -699,13 +546,20 @@ export async function mountAcrossGame(): Promise<void> {
     }
   }, 1000);
 
-  // Load today's puzzle
   const today = getLocalDateString();
   meta = await fetchAcrossMeta(today);
   progress = getOrCreateDailyProgress(store, meta);
 
-  buildBoardDOM();
-  buildClueListsDOM();
+  const built = buildAcrossBoardDOM(boardEl, meta, (r, c) => {
+    audio.unlock();
+    selectCell(r, c);
+  });
+  cellEls = built.cellEls;
+  cellNumbers = built.cellNumbers;
+  clueItemEls = buildAcrossCluesDOM(acrossCluesEl, downCluesEl, meta, (clue) => {
+    audio.unlock();
+    selectClue(clue);
+  });
 
   const firstClue = meta.clues.across[0] ?? meta.clues.down[0];
   if (firstClue) {
@@ -717,9 +571,7 @@ export async function mountAcrossGame(): Promise<void> {
   renderBoardAndClues();
   setDailyHeaderMeta(puzzleMetaEl, sourceBadgeEl, progress.puzzleNumber, progress.date, progress.source);
 
-  if (timerEl) {
-    timerEl.textContent = formatDuration(progress.elapsedSeconds);
-  }
+  if (timerEl) timerEl.textContent = formatDuration(progress.elapsedSeconds);
 
   if (progress.status === 'solved') {
     window.setTimeout(() => modals.openModal(statsModal, updateStatsModal), 450);

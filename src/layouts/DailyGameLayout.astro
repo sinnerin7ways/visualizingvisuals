@@ -1,0 +1,152 @@
+---
+import '../styles/daily-game.css';
+import BaseLayout from './BaseLayout.astro';
+
+export interface DailyStatBox {
+  id: string;
+  label: string;
+  initial?: string;
+}
+
+interface Props {
+  gameId: 'across' | 'clusters' | 'letters';
+  title: string;
+  heading: string;
+  intro: string;
+  description?: string;
+  bannerId: string;
+  bannerClass?: string;
+  stats: DailyStatBox[];
+}
+
+const {
+  gameId,
+  title,
+  heading,
+  intro,
+  description = intro,
+  bannerId,
+  bannerClass = '',
+  stats,
+} = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <h1 class="page-title">{heading}</h1>
+  <section class="page-intro">
+    <p>{intro}</p>
+  </section>
+
+  <div id={`${gameId}-app`} class={`daily-shell ${gameId}-shell`}>
+    <div id={`${gameId}-toast`} class="daily-toast" role="status" aria-live="polite"></div>
+
+    <header class="daily-toolbar">
+      <div class="daily-meta">
+        <span id={`${gameId}-puzzle-meta`}>Loading…</span>
+        <slot name="meta-extra" />
+        <span id={`${gameId}-source-badge`} class="daily-badge" data-source="local">
+          Local Daily
+        </span>
+      </div>
+
+      <div class="daily-actions">
+        <button
+          id={`${gameId}-help-btn`}
+          class="daily-btn daily-btn--icon"
+          type="button"
+          aria-label="How to play"
+        >
+          ?
+        </button>
+        <button id={`${gameId}-mute-btn`} class="daily-btn" type="button" aria-pressed="true">
+          Sound: On
+        </button>
+        <button id={`${gameId}-stats-btn`} class="daily-btn" type="button">
+          Stats
+        </button>
+        <slot name="toolbar-extra" />
+      </div>
+    </header>
+
+    <slot />
+  </div>
+
+  <!-- How to Play Modal -->
+  <div
+    id={`${gameId}-help-modal`}
+    class="daily-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby={`${gameId}-help-title`}
+    hidden
+  >
+    <div class="daily-modal__card">
+      <div class="daily-modal__header">
+        <h2 id={`${gameId}-help-title`} class="daily-modal__title">How to Play</h2>
+        <button
+          type="button"
+          class="daily-modal__close"
+          data-close-modal
+          aria-label="Close instructions"
+        >
+          ✕
+        </button>
+      </div>
+
+      <slot name="help" />
+    </div>
+  </div>
+
+  <!-- Stats Modal -->
+  <div
+    id={`${gameId}-stats-modal`}
+    class="daily-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby={`${gameId}-stats-title`}
+    hidden
+  >
+    <div class="daily-modal__card">
+      <div class="daily-modal__header">
+        <h2 id={`${gameId}-stats-title`} class="daily-modal__title">Statistics</h2>
+        <button
+          type="button"
+          class="daily-modal__close"
+          data-close-modal
+          aria-label="Close statistics"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p id={bannerId} class:list={['daily-modal__banner', bannerClass]} hidden></p>
+
+      <div class="daily-stats-grid">
+        {
+          stats.map((stat) => (
+            <div class="daily-stat-box">
+              <span id={stat.id} class="daily-stat-val">
+                {stat.initial ?? '0'}
+              </span>
+              <span class="daily-stat-lbl">{stat.label}</span>
+            </div>
+          ))
+        }
+      </div>
+
+      <slot name="stats-extra" />
+
+      <div class="daily-modal__footer">
+        <div class="daily-next-wrap">
+          <span class="daily-next-label">Next Puzzle</span>
+          <span id={`${gameId}-countdown`} class="daily-countdown">--:--:--</span>
+        </div>
+        <button id={`${gameId}-share-btn`} type="button" class="daily-share-btn" hidden>
+          Share Results
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <slot name="modals-extra" />
+</BaseLayout>

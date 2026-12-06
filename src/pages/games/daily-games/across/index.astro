@@ -1,216 +1,121 @@
 ---
-import '../../../../styles/daily-game.css';
 import '../../../../styles/across.css';
-import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import DailyGameLayout from '../../../../layouts/DailyGameLayout.astro';
 ---
 
-<BaseLayout
+<DailyGameLayout
+  gameId="across"
   title="Visuals: Across"
+  heading="Across"
+  intro="Solve today's 5×5 mini crossword puzzle."
   description="Solve today's 5x5 mini crossword puzzle."
+  bannerId="across-solve-banner"
+  stats={[
+    { id: 'across-stat-solved', label: 'Solved', initial: '0' },
+    { id: 'across-stat-streak', label: 'Streak', initial: '0' },
+    { id: 'across-stat-best', label: 'Best', initial: '—' },
+    { id: 'across-stat-avg', label: 'Avg', initial: '—' },
+  ]}
 >
-  <h1 class="page-title">Across</h1>
-  <section class="page-intro">
-    <p>Solve today's 5×5 mini crossword puzzle.</p>
-  </section>
-
-  <div id="across-app" class="daily-shell across-shell">
-    <div id="across-toast" class="daily-toast" role="status" aria-live="polite"></div>
-
-    <header class="daily-toolbar">
-      <div class="daily-meta">
-        <span id="across-puzzle-meta">Loading…</span>
-        <span id="across-timer" class="across-timer" aria-label="Elapsed time">0:00</span>
-        <span id="across-source-badge" class="daily-badge" data-source="local">
-          Local Daily
-        </span>
-      </div>
-
-      <div class="daily-actions">
-        <button
-          id="across-help-btn"
-          class="daily-btn daily-btn--icon"
-          type="button"
-          aria-label="How to play"
-        >
-          ?
-        </button>
-        <button id="across-mute-btn" class="daily-btn" type="button" aria-pressed="true">
-          Sound: On
-        </button>
-        <button id="across-stats-btn" class="daily-btn" type="button">
-          Stats
-        </button>
-      </div>
-    </header>
-
-    <div class="across-clue-bar" aria-live="polite">
-      <button
-        id="across-prev-clue"
-        class="across-clue-nav"
-        type="button"
-        aria-label="Previous clue"
-      >
-        ‹
-      </button>
-      <div class="across-clue-bar__body">
-        <span id="across-active-clue-label" class="across-clue-bar__tag"></span>
-        <span id="across-active-clue-text" class="across-clue-bar__text">Loading clues…</span>
-      </div>
-      <button
-        id="across-next-clue"
-        class="across-clue-nav"
-        type="button"
-        aria-label="Next clue"
-      >
-        ›
-      </button>
-    </div>
-
-    <div class="across-workspace">
-      <div class="across-board-col">
-        <div
-          id="across-board"
-          class="across-board"
-          role="grid"
-          aria-label="Across 5 by 5 crossword board"
-        >
-        </div>
-
-        <div id="across-controls" class="daily-controls">
-          <button id="across-check-word-btn" class="daily-ctrl-btn" type="button">
-            Check Word
-          </button>
-          <button id="across-check-all-btn" class="daily-ctrl-btn" type="button">
-            Check All
-          </button>
-          <button id="across-reveal-btn" class="daily-ctrl-btn" type="button">
-            Reveal Square
-          </button>
-        </div>
-
-        <div
-          id="across-keyboard"
-          class="daily-keyboard"
-          role="group"
-          aria-label="On-screen keyboard"
-        >
-        </div>
-      </div>
-
-      <div class="across-clues-col">
-        <section class="across-clue-panel" aria-label="Across clues">
-          <h2 class="across-clue-panel__title">Across</h2>
-          <div id="across-clues-across" class="across-clue-list"></div>
-        </section>
-        <section class="across-clue-panel" aria-label="Down clues">
-          <h2 class="across-clue-panel__title">Down</h2>
-          <div id="across-clues-down" class="across-clue-list"></div>
-        </section>
-      </div>
-    </div>
-  </div>
-
-  <!-- How to Play Modal -->
-  <div
-    id="across-help-modal"
-    class="daily-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="across-help-title"
-    hidden
+  <span
+    slot="meta-extra"
+    id="across-timer"
+    class="across-timer"
+    aria-label="Elapsed time"
   >
-    <div class="daily-modal__card">
-      <div class="daily-modal__header">
-        <h2 id="across-help-title" class="daily-modal__title">How to Play</h2>
-        <button
-          type="button"
-          class="daily-modal__close"
-          data-close-modal
-          aria-label="Close instructions"
-        >
-          ✕
+    0:00
+  </span>
+
+  <div class="across-clue-bar" aria-live="polite">
+    <button
+      id="across-prev-clue"
+      class="across-clue-nav"
+      type="button"
+      aria-label="Previous clue"
+    >
+      ‹
+    </button>
+    <div class="across-clue-bar__body">
+      <span id="across-active-clue-label" class="across-clue-bar__tag"></span>
+      <span id="across-active-clue-text" class="across-clue-bar__text">Loading clues…</span>
+    </div>
+    <button
+      id="across-next-clue"
+      class="across-clue-nav"
+      type="button"
+      aria-label="Next clue"
+    >
+      ›
+    </button>
+  </div>
+
+  <div class="across-workspace">
+    <div class="across-board-col">
+      <div
+        id="across-board"
+        class="across-board"
+        role="grid"
+        aria-label="Across 5 by 5 crossword board"
+      >
+      </div>
+
+      <div id="across-controls" class="daily-controls">
+        <button id="across-check-word-btn" class="daily-ctrl-btn" type="button">
+          Check Word
+        </button>
+        <button id="across-check-all-btn" class="daily-ctrl-btn" type="button">
+          Check All
+        </button>
+        <button id="across-reveal-btn" class="daily-ctrl-btn" type="button">
+          Reveal Square
         </button>
       </div>
 
-      <ul class="daily-help-list">
-        <li>Fill the <strong>5×5 grid</strong> using the Across and Down clues.</li>
-        <li>Tap the active square (or press <strong>Space</strong>) to switch between Across and Down.</li>
-        <li>Use <strong>Arrow keys</strong> to move around the grid and <strong>Tab</strong> to jump to the next clue.</li>
-        <li>Use <strong>Check Word</strong>, <strong>Check All</strong>, or <strong>Reveal Square</strong> anytime if you get stuck.</li>
-      </ul>
-
-      <div class="daily-help-swatches">
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #4bf1ac;"></span>
-          Verified
-        </span>
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #38e8ff;"></span>
-          Revealed
-        </span>
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #ff5e7e;"></span>
-          Incorrect
-        </span>
+      <div
+        id="across-keyboard"
+        class="daily-keyboard"
+        role="group"
+        aria-label="On-screen keyboard"
+      >
       </div>
+    </div>
+
+    <div class="across-clues-col">
+      <section class="across-clue-panel" aria-label="Across clues">
+        <h2 class="across-clue-panel__title">Across</h2>
+        <div id="across-clues-across" class="across-clue-list"></div>
+      </section>
+      <section class="across-clue-panel" aria-label="Down clues">
+        <h2 class="across-clue-panel__title">Down</h2>
+        <div id="across-clues-down" class="across-clue-list"></div>
+      </section>
     </div>
   </div>
 
-  <!-- Stats Modal -->
-  <div
-    id="across-stats-modal"
-    class="daily-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="across-stats-title"
-    hidden
-  >
-    <div class="daily-modal__card">
-      <div class="daily-modal__header">
-        <h2 id="across-stats-title" class="daily-modal__title">Statistics</h2>
-        <button
-          type="button"
-          class="daily-modal__close"
-          data-close-modal
-          aria-label="Close statistics"
-        >
-          ✕
-        </button>
-      </div>
+  <Fragment slot="help">
+    <ul class="daily-help-list">
+      <li>Fill the <strong>5×5 grid</strong> using the Across and Down clues.</li>
+      <li>Tap the active square (or press <strong>Space</strong>) to switch between Across and Down.</li>
+      <li>Use <strong>Arrow keys</strong> to move around the grid and <strong>Tab</strong> to jump to the next clue.</li>
+      <li>Use <strong>Check Word</strong>, <strong>Check All</strong>, or <strong>Reveal Square</strong> anytime if you get stuck.</li>
+    </ul>
 
-      <p id="across-solve-banner" class="daily-modal__banner" hidden></p>
-
-      <div class="daily-stats-grid">
-        <div class="daily-stat-box">
-          <span id="across-stat-solved" class="daily-stat-val">0</span>
-          <span class="daily-stat-lbl">Solved</span>
-        </div>
-        <div class="daily-stat-box">
-          <span id="across-stat-streak" class="daily-stat-val">0</span>
-          <span class="daily-stat-lbl">Streak</span>
-        </div>
-        <div class="daily-stat-box">
-          <span id="across-stat-best" class="daily-stat-val">—</span>
-          <span class="daily-stat-lbl">Best</span>
-        </div>
-        <div class="daily-stat-box">
-          <span id="across-stat-avg" class="daily-stat-val">—</span>
-          <span class="daily-stat-lbl">Avg</span>
-        </div>
-      </div>
-
-      <div class="daily-modal__footer">
-        <div class="daily-next-wrap">
-          <span class="daily-next-label">Next Puzzle</span>
-          <span id="across-countdown" class="daily-countdown">--:--:--</span>
-        </div>
-        <button id="across-share-btn" type="button" class="daily-share-btn" hidden>
-          Share Results
-        </button>
-      </div>
+    <div class="daily-help-swatches">
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--green"></span>
+        Verified
+      </span>
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--cyan"></span>
+        Revealed
+      </span>
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--rose"></span>
+        Incorrect
+      </span>
     </div>
-  </div>
-</BaseLayout>
+  </Fragment>
+</DailyGameLayout>
 
 <script>
   import { mountAcrossGame } from '../../../../games/across/index';

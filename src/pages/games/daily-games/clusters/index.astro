@@ -1,185 +1,82 @@
 ---
-import '../../../../styles/daily-game.css';
 import '../../../../styles/clusters.css';
-import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import DailyGameLayout from '../../../../layouts/DailyGameLayout.astro';
 ---
 
-<BaseLayout
+<DailyGameLayout
+  gameId="clusters"
   title="Visuals: Clusters"
+  heading="Clusters"
+  intro="Create four groups of four connected words."
   description="Find four groups of four connected words."
+  bannerId="clusters-result-banner"
+  stats={[
+    { id: 'clusters-stat-played', label: 'Played', initial: '0' },
+    { id: 'clusters-stat-winpct', label: 'Win %', initial: '0%' },
+    { id: 'clusters-stat-streak', label: 'Streak', initial: '0' },
+    { id: 'clusters-stat-perfect', label: 'Perfect', initial: '0' },
+  ]}
 >
-  <h1 class="page-title">Clusters</h1>
-  <section class="page-intro">
-    <p>Create four groups of four connected words.</p>
-  </section>
-
-  <div id="clusters-app" class="daily-shell clusters-shell">
-    <div id="clusters-toast" class="daily-toast" role="status" aria-live="polite"></div>
-
-    <header class="daily-toolbar">
-      <div class="daily-meta">
-        <span id="clusters-puzzle-meta">Loading…</span>
-        <span id="clusters-source-badge" class="daily-badge" data-source="local">
-          Local Daily
-        </span>
-      </div>
-
-      <div class="daily-actions">
-        <button
-          id="clusters-help-btn"
-          class="daily-btn daily-btn--icon"
-          type="button"
-          aria-label="How to play"
-        >
-          ?
-        </button>
-        <button id="clusters-mute-btn" class="daily-btn" type="button" aria-pressed="true">
-          Sound: On
-        </button>
-        <button id="clusters-stats-btn" class="daily-btn" type="button">
-          Stats
-        </button>
-      </div>
-    </header>
-
-    <div class="clusters-board">
-      <div id="clusters-solved" class="clusters-solved" aria-live="polite"></div>
-      <div
-        id="clusters-grid"
-        class="clusters-grid"
-        role="group"
-        aria-label="Clusters word grid"
-      >
-      </div>
-    </div>
-
-    <div id="clusters-mistakes-bar" class="clusters-mistakes">
-      <span>Mistakes remaining</span>
-      <span id="clusters-pips" class="clusters-pips" aria-label="4 of 4 mistakes remaining"></span>
-    </div>
-
-    <div id="clusters-controls" class="daily-controls">
-      <button id="clusters-shuffle-btn" class="daily-ctrl-btn" type="button">
-        Shuffle
-      </button>
-      <button id="clusters-deselect-btn" class="daily-ctrl-btn" type="button" disabled>
-        Deselect All
-      </button>
-      <button
-        id="clusters-submit-btn"
-        class="daily-ctrl-btn daily-ctrl-btn--primary"
-        type="button"
-        disabled
-      >
-        Submit
-      </button>
+  <div class="clusters-board">
+    <div id="clusters-solved" class="clusters-solved" aria-live="polite"></div>
+    <div
+      id="clusters-grid"
+      class="clusters-grid"
+      role="group"
+      aria-label="Clusters word grid"
+    >
     </div>
   </div>
 
-  <!-- How to Play Modal -->
-  <div
-    id="clusters-help-modal"
-    class="daily-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="clusters-help-title"
-    hidden
-  >
-    <div class="daily-modal__card">
-      <div class="daily-modal__header">
-        <h2 id="clusters-help-title" class="daily-modal__title">How to Play</h2>
-        <button
-          type="button"
-          class="daily-modal__close"
-          data-close-modal
-          aria-label="Close instructions"
-        >
-          ✕
-        </button>
-      </div>
-
-      <ul class="daily-help-list">
-        <li>Find <strong>four groups of four</strong> words that share a hidden connection.</li>
-        <li>Select four cards and tap <strong>Submit</strong> (or press <strong>Enter</strong>) to check.</li>
-        <li>You have <strong>4 mistakes</strong> allowed. Watch out for words that seem to fit multiple groups!</li>
-      </ul>
-
-      <div class="daily-help-swatches">
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #4bf1ac;"></span>
-          Straightforward
-        </span>
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #f5b841;"></span>
-          Medium
-        </span>
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #38e8ff;"></span>
-          Tricky
-        </span>
-        <span class="daily-swatch">
-          <span class="daily-swatch__dot" style="background: #c58aff;"></span>
-          Devious
-        </span>
-      </div>
-    </div>
+  <div id="clusters-mistakes-bar" class="clusters-mistakes">
+    <span>Mistakes remaining</span>
+    <span id="clusters-pips" class="clusters-pips" aria-label="4 of 4 mistakes remaining"></span>
   </div>
 
-  <!-- Stats Modal -->
-  <div
-    id="clusters-stats-modal"
-    class="daily-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="clusters-stats-title"
-    hidden
-  >
-    <div class="daily-modal__card">
-      <div class="daily-modal__header">
-        <h2 id="clusters-stats-title" class="daily-modal__title">Statistics</h2>
-        <button
-          type="button"
-          class="daily-modal__close"
-          data-close-modal
-          aria-label="Close statistics"
-        >
-          ✕
-        </button>
-      </div>
-
-      <p id="clusters-result-banner" class="daily-modal__banner" hidden></p>
-
-      <div class="daily-stats-grid">
-        <div class="daily-stat-box">
-          <span id="clusters-stat-played" class="daily-stat-val">0</span>
-          <span class="daily-stat-lbl">Played</span>
-        </div>
-        <div class="daily-stat-box">
-          <span id="clusters-stat-winpct" class="daily-stat-val">0%</span>
-          <span class="daily-stat-lbl">Win %</span>
-        </div>
-        <div class="daily-stat-box">
-          <span id="clusters-stat-streak" class="daily-stat-val">0</span>
-          <span class="daily-stat-lbl">Streak</span>
-        </div>
-        <div class="daily-stat-box">
-          <span id="clusters-stat-perfect" class="daily-stat-val">0</span>
-          <span class="daily-stat-lbl">Perfect</span>
-        </div>
-      </div>
-
-      <div class="daily-modal__footer">
-        <div class="daily-next-wrap">
-          <span class="daily-next-label">Next Puzzle</span>
-          <span id="clusters-countdown" class="daily-countdown">--:--:--</span>
-        </div>
-        <button id="clusters-share-btn" type="button" class="daily-share-btn" hidden>
-          Share Results
-        </button>
-      </div>
-    </div>
+  <div id="clusters-controls" class="daily-controls">
+    <button id="clusters-shuffle-btn" class="daily-ctrl-btn" type="button">
+      Shuffle
+    </button>
+    <button id="clusters-deselect-btn" class="daily-ctrl-btn" type="button" disabled>
+      Deselect All
+    </button>
+    <button
+      id="clusters-submit-btn"
+      class="daily-ctrl-btn daily-ctrl-btn--primary"
+      type="button"
+      disabled
+    >
+      Submit
+    </button>
   </div>
-</BaseLayout>
+
+  <Fragment slot="help">
+    <ul class="daily-help-list">
+      <li>Find <strong>four groups of four</strong> words that share a hidden connection.</li>
+      <li>Select four cards and tap <strong>Submit</strong> (or press <strong>Enter</strong>) to check.</li>
+      <li>You have <strong>4 mistakes</strong> allowed. Watch out for words that seem to fit multiple groups!</li>
+    </ul>
+
+    <div class="daily-help-swatches">
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--green"></span>
+        Straightforward
+      </span>
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--gold"></span>
+        Medium
+      </span>
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--cyan"></span>
+        Tricky
+      </span>
+      <span class="daily-swatch">
+        <span class="daily-swatch__dot daily-swatch__dot--purple"></span>
+        Devious
+      </span>
+    </div>
+  </Fragment>
+</DailyGameLayout>
 
 <script>
   import { mountClustersGame } from '../../../../games/clusters/index';

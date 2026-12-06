@@ -1,4 +1,9 @@
-import { isConsecutiveDay } from '../dailyShared';
+import {
+  advanceDailyStreak,
+  readLocalStore,
+  shouldReuseDailyProgress,
+  writeLocalStore,
+} from '../dailyShared';
 import type { DailyMeta, DailyProgress, LettersStats, LettersStore } from './types';
 
 const STORAGE_KEY = 'vv_letters_v1';
@@ -24,11 +29,7 @@ function createDefaultStore(): LettersStore {
 }
 
 export function loadStore(): LettersStore {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultStore();
-
-    const parsed = JSON.parse(raw) as Partial<LettersStore>;
+  return readLocalStore(STORAGE_KEY, createDefaultStore, (parsed) => {
     const dist = Array.isArray(parsed.stats?.guessDistribution)
       ? parsed.stats.guessDistribution
       : [];
@@ -57,32 +58,19 @@ export function loadStore(): LettersStore {
         muted: Boolean(parsed.settings?.muted),
       },
     };
-  } catch {
-    return createDefaultStore();
-  }
+  });
 }
 
 export function saveStore(store: LettersStore): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  } catch {
-    // Ignore storage quota or private-mode errors.
-  }
+  writeLocalStore(STORAGE_KEY, store);
 }
 
 export function getOrCreateDailyProgress(
   store: LettersStore,
   meta: DailyMeta
 ): DailyProgress {
-  const existing = store.daily;
-  if (existing && existing.date === meta.date) {
-    if (existing.source === meta.source) {
-      existing.puzzleNumber = meta.puzzleNumber;
-      return existing;
-    }
-    if (existing.rows.length > 0) {
-      return existing;
-    }
+  if (shouldReuseDailyProgress(store.daily, meta, (e) => e.rows.length > 0)) {
+    return store.daily;
   }
 
   const fresh: DailyProgress = {
@@ -109,19 +97,18 @@ export function recordGameResult(
   store.stats.played += 1;
   if (won) {
     store.stats.won += 1;
-    const continued =
-      store.stats.lastCompletedDate !== null &&
-      isConsecutiveDay(store.stats.lastCompletedDate, date);
-    store.stats.currentStreak = continued ? store.stats.currentStreak + 1 : 1;
-    store.stats.maxStreak = Math.max(
-      store.stats.maxStreak,
-      store.stats.currentStreak
-    );
     store.stats.guessDistribution[Math.min(5, Math.max(0, guessCount - 1))] += 1;
-  } else {
-    store.stats.currentStreak = 0;
   }
 
+  const streak = advanceDailyStreak(
+    store.stats.lastCompletedDate,
+    date,
+    store.stats.currentStreak,
+    store.stats.maxStreak,
+    won
+  );
+  store.stats.currentStreak = streak.currentStreak;
+  store.stats.maxStreak = streak.maxStreak;
   store.stats.lastCompletedDate = date;
   saveStore(store);
 }

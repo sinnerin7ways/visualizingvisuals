@@ -1,4 +1,9 @@
-import { isConsecutiveDay } from '../dailyShared';
+import {
+  advanceDailyStreak,
+  readLocalStore,
+  shouldReuseDailyProgress,
+  writeLocalStore,
+} from '../dailyShared';
 import type { AcrossPuzzleMeta, AcrossProgress, AcrossStore } from './types';
 
 const STORAGE_KEY = 'vv_across_v1';
@@ -15,50 +20,34 @@ function createDefaultStore(): AcrossStore {
       totalSeconds: 0,
       lastSolvedDate: null,
     },
-    settings: {
-      muted: false,
-    },
+    settings: { muted: false },
   };
 }
 
 export function loadStore(): AcrossStore {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultStore();
-    const parsed = JSON.parse(raw) as Partial<AcrossStore>;
-
-    return {
-      version: 1,
-      daily: parsed.daily ?? null,
-      stats: {
-        solved: Number(parsed.stats?.solved) || 0,
-        currentStreak: Number(parsed.stats?.currentStreak) || 0,
-        maxStreak: Number(parsed.stats?.maxStreak) || 0,
-        bestSeconds:
-          typeof parsed.stats?.bestSeconds === 'number'
-            ? parsed.stats.bestSeconds
-            : null,
-        totalSeconds: Number(parsed.stats?.totalSeconds) || 0,
-        lastSolvedDate:
-          typeof parsed.stats?.lastSolvedDate === 'string'
-            ? parsed.stats.lastSolvedDate
-            : null,
-      },
-      settings: {
-        muted: Boolean(parsed.settings?.muted),
-      },
-    };
-  } catch {
-    return createDefaultStore();
-  }
+  return readLocalStore(STORAGE_KEY, createDefaultStore, (parsed) => ({
+    version: 1,
+    daily: parsed.daily ?? null,
+    stats: {
+      solved: Number(parsed.stats?.solved) || 0,
+      currentStreak: Number(parsed.stats?.currentStreak) || 0,
+      maxStreak: Number(parsed.stats?.maxStreak) || 0,
+      bestSeconds:
+        typeof parsed.stats?.bestSeconds === 'number'
+          ? parsed.stats.bestSeconds
+          : null,
+      totalSeconds: Number(parsed.stats?.totalSeconds) || 0,
+      lastSolvedDate:
+        typeof parsed.stats?.lastSolvedDate === 'string'
+          ? parsed.stats.lastSolvedDate
+          : null,
+    },
+    settings: { muted: Boolean(parsed.settings?.muted) },
+  }));
 }
 
 export function saveStore(store: AcrossStore): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  } catch {
-    // Ignore storage quota or private-mode errors.
-  }
+  writeLocalStore(STORAGE_KEY, store);
 }
 
 export function getOrCreateDailyProgress(
@@ -68,14 +57,12 @@ export function getOrCreateDailyProgress(
   const totalCells = meta.size * meta.size;
   const existing = store.daily;
 
-  if (existing && existing.date === meta.date && existing.cells.length === totalCells) {
-    if (existing.source === meta.source) {
-      existing.puzzleNumber = meta.puzzleNumber;
-      return existing;
-    }
-    if (existing.cells.some(Boolean)) {
-      return existing;
-    }
+  if (
+    existing &&
+    existing.cells.length === totalCells &&
+    shouldReuseDailyProgress(existing, meta, (e) => e.cells.some(Boolean))
+  ) {
+    return existing;
   }
 
   const fresh: AcrossProgress = {
@@ -110,14 +97,15 @@ export function recordSolve(
       ? safeSeconds
       : Math.min(store.stats.bestSeconds, safeSeconds);
 
-  const continued =
-    store.stats.lastSolvedDate !== null &&
-    isConsecutiveDay(store.stats.lastSolvedDate, date);
-  store.stats.currentStreak = continued ? store.stats.currentStreak + 1 : 1;
-  store.stats.maxStreak = Math.max(
+  const streak = advanceDailyStreak(
+    store.stats.lastSolvedDate,
+    date,
+    store.stats.currentStreak,
     store.stats.maxStreak,
-    store.stats.currentStreak
+    true
   );
+  store.stats.currentStreak = streak.currentStreak;
+  store.stats.maxStreak = streak.maxStreak;
   store.stats.lastSolvedDate = date;
   saveStore(store);
 }

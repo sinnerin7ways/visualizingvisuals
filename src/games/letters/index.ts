@@ -1,4 +1,5 @@
 import {
+  buildDailyKeyboard,
   copyShareText,
   createModalController,
   createToastController,
@@ -24,6 +25,7 @@ import {
   saveStore,
 } from './storage';
 import type { DailyProgress, LettersStore, TileState } from './types';
+import { buildLettersBoardDOM, renderLettersStatsModal } from './ui';
 
 const KEYBOARD_ROWS: readonly (readonly string[])[] = [
   ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
@@ -71,9 +73,11 @@ export async function mountLettersGame(): Promise<void> {
   let currentGuess = '';
   let isSubmitting = false;
 
-  const rowEls: HTMLDivElement[] = [];
-  const tileEls: HTMLDivElement[][] = [];
-  const keyButtons = new Map<string, HTMLButtonElement>();
+  const { rowEls, tileEls } = buildLettersBoardDOM(boardEl);
+  const keyButtons = buildDailyKeyboard(keyboardEl, KEYBOARD_ROWS, (key) => {
+    audio.unlock();
+    void handleKeyInput(key);
+  });
 
   function applySettingsUI(): void {
     root?.classList.toggle('letters--high-contrast', store.settings.highContrast);
@@ -89,73 +93,6 @@ export async function mountLettersGame(): Promise<void> {
       }
     }
     syncMuteButton(muteBtn, audio.isMuted());
-  }
-
-  function buildBoardDOM(): void {
-    const frag = document.createDocumentFragment();
-    rowEls.length = 0;
-    tileEls.length = 0;
-
-    for (let r = 0; r < MAX_GUESSES; r++) {
-      const rowDiv = document.createElement('div');
-      rowDiv.className = 'letters-row';
-      rowDiv.setAttribute('role', 'row');
-      rowDiv.setAttribute('aria-label', `Row ${r + 1}`);
-
-      const tiles: HTMLDivElement[] = [];
-      for (let c = 0; c < WORD_LENGTH; c++) {
-        const tile = document.createElement('div');
-        tile.className = 'letters-tile';
-        tile.setAttribute('role', 'gridcell');
-        tile.setAttribute('aria-label', 'empty');
-        rowDiv.appendChild(tile);
-        tiles.push(tile);
-      }
-
-      frag.appendChild(rowDiv);
-      rowEls.push(rowDiv);
-      tileEls.push(tiles);
-    }
-    boardEl!.replaceChildren(frag);
-  }
-
-  function buildKeyboardDOM(): void {
-    const frag = document.createDocumentFragment();
-    keyButtons.clear();
-
-    for (const rowKeys of KEYBOARD_ROWS) {
-      const rowDiv = document.createElement('div');
-      rowDiv.className = 'daily-kb-row';
-
-      for (const key of rowKeys) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'daily-key';
-        btn.dataset.key = key;
-
-        if (key === 'enter' || key === 'backspace') {
-          btn.classList.add('daily-key--wide');
-          btn.textContent = key === 'enter' ? 'Enter' : '⌫';
-          btn.setAttribute('aria-label', key === 'enter' ? 'Submit guess' : 'Delete letter');
-        } else {
-          const upper = key.toUpperCase();
-          btn.textContent = upper;
-          btn.setAttribute('aria-label', upper);
-        }
-
-        btn.addEventListener('click', () => {
-          btn.blur();
-          audio.unlock();
-          void handleKeyInput(key);
-        });
-
-        rowDiv.appendChild(btn);
-        keyButtons.set(key, btn);
-      }
-
-      frag.appendChild(rowDiv);
-    }
-    keyboardEl!.replaceChildren(frag);
   }
 
   function renderKeyboardStates(): void {
@@ -258,78 +195,8 @@ export async function mountLettersGame(): Promise<void> {
     });
   }
 
-  function setSolutionReveal(prefix: string, highlight: string): void {
-    if (!solutionRevealEl) return;
-    const strong = document.createElement('strong');
-    strong.textContent = highlight;
-    solutionRevealEl.replaceChildren(document.createTextNode(prefix), strong);
-    solutionRevealEl.hidden = false;
-  }
-
-  function updateStatsModal(): void {
-    const { stats } = store;
-    const winPct = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
-
-    const statPairs: [string, string | number][] = [
-      ['letters-stat-played', stats.played],
-      ['letters-stat-winpct', `${winPct}%`],
-      ['letters-stat-streak', stats.currentStreak],
-      ['letters-stat-maxstreak', stats.maxStreak],
-    ];
-    for (const [id, val] of statPairs) {
-      const el = $(id);
-      if (el) el.textContent = String(val);
-    }
-
-    const distEl = $('letters-distribution');
-    if (distEl) {
-      const maxBucket = Math.max(1, ...stats.guessDistribution);
-      const winningBucket = progress?.status === 'won' ? progress.rows.length - 1 : -1;
-      const frag = document.createDocumentFragment();
-
-      stats.guessDistribution.forEach((count, idx) => {
-        const row = document.createElement('div');
-        row.className = 'letters-dist-row';
-
-        const label = document.createElement('span');
-        label.className = 'letters-dist-label';
-        label.textContent = String(idx + 1);
-
-        const track = document.createElement('div');
-        track.className = 'letters-dist-track';
-
-        const bar = document.createElement('div');
-        bar.className =
-          idx === winningBucket
-            ? 'letters-dist-bar letters-dist-bar--active'
-            : 'letters-dist-bar';
-        bar.style.width = `${count === 0 ? 8 : Math.max(8, Math.round((count / maxBucket) * 100))}%`;
-        bar.textContent = String(count);
-
-        track.appendChild(bar);
-        row.append(label, track);
-        frag.appendChild(row);
-      });
-      distEl.replaceChildren(frag);
-    }
-
-    if (solutionRevealEl) {
-      if (progress?.status === 'lost' && progress.solution) {
-        setSolutionReveal("Today's word was ", progress.solution.toUpperCase());
-      } else if (progress?.status === 'won') {
-        setSolutionReveal('Solved in ', `${progress.rows.length}/${MAX_GUESSES}`);
-      } else {
-        solutionRevealEl.hidden = true;
-      }
-    }
-
-    if (shareBtn) {
-      shareBtn.hidden = !(progress && progress.status !== 'playing');
-    }
-    if (countdownEl) {
-      countdownEl.textContent = formatCountdownToMidnight();
-    }
-  }
+  const updateStatsModal = (): void =>
+    renderLettersStatsModal(store, progress, { solutionRevealEl, shareBtn, countdownEl });
 
   async function submitCurrentGuess(): Promise<void> {
     if (!progress || progress.status !== 'playing' || isSubmitting) return;
@@ -429,8 +296,6 @@ export async function mountLettersGame(): Promise<void> {
     }
   }
 
-  buildBoardDOM();
-  buildKeyboardDOM();
   applySettingsUI();
 
   $('letters-help-btn')?.addEventListener('click', () => modals.openModal(helpModal));
@@ -477,9 +342,7 @@ export async function mountLettersGame(): Promise<void> {
     if (modals.isAnyOpen()) return;
 
     const lower = e.key.toLowerCase();
-    if (lower === 'enter' && isFocusedOnInteractiveControl(e.target, '.daily-key')) {
-      return;
-    }
+    if (lower === 'enter' && isFocusedOnInteractiveControl(e.target, '.daily-key')) return;
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
