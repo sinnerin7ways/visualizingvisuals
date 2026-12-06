@@ -1,0 +1,12 @@
+name = "vv-zoo-feeds"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+# Optional: uncomment after creating a KV namespace (`npx wrangler kv namespace create ZOO_KV`)
+# to enable persistent cross-region caching and scheduled 15-minute refreshes.
+# [[kv_namespaces]]
+# binding = "ZOO_KV"
+# id = "REPLACE_WITH_KV_NAMESPACE_ID"
+#
+# [triggers]
+# crons = ["*/15 * * * *"]

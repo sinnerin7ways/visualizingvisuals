@@ -60,6 +60,11 @@ export const dailyGames: ProjectLink[] = [
 
 export const visualizations: ProjectLink[] = [
   {
+    title: 'Zoo',
+    href: '/visualizations/zoo/',
+    icon: '/assets/canvas-icons/zoo-ico.svg',
+  },
+  {
     title: "Conway's Game of Life",
     href: '/visualizations/game-of-life/',
     icon: '/assets/canvas-icons/game-of-life-ico.webp',

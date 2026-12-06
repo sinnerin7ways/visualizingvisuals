@@ -25,6 +25,7 @@ jobs:
         env:
           PUBLIC_PINBALL_LEADERBOARD_URL: ${{ vars.PUBLIC_PINBALL_LEADERBOARD_URL }}
           PUBLIC_DAILY_GAMES_URL: ${{ vars.PUBLIC_DAILY_GAMES_URL }}
+          PUBLIC_ZOO_FEEDS_URL: ${{ vars.PUBLIC_ZOO_FEEDS_URL }}
         with:
           node-version: 24
 
