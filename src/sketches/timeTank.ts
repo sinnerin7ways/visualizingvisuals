@@ -592,14 +592,49 @@ export function mountTimeTank(
       bindSaveCanvas(canvas, options.saveButtonId, 'time-tank');
     }
 
-    loop.start();
+    let isVisible = true;
+    let isAppOpen = false;
+    const syncLoopState = () => {
+      if (destroyed) return;
+      if (isVisible && !isAppOpen) {
+        loop.start();
+      } else {
+        loop.stop();
+      }
+    };
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            isVisible = entries.some((entry) => entry.isIntersecting);
+            syncLoopState();
+          })
+        : null;
+    observer?.observe(canvas);
+
+    const onAppState = (event: Event) => {
+      const detail = (event as CustomEvent<{ open?: boolean }>).detail;
+      isAppOpen = Boolean(detail?.open);
+      syncLoopState();
+    };
+    window.addEventListener('vv:app-state', onAppState);
+
+    cleanupObservers = () => {
+      observer?.disconnect();
+      window.removeEventListener('vv:app-state', onAppState);
+    };
+
+    syncLoopState();
   });
+
+  let cleanupObservers: (() => void) | null = null;
 
   return {
     canvas,
     ctx,
     destroy() {
       destroyed = true;
+      cleanupObservers?.();
       loop.stop();
     },
   };

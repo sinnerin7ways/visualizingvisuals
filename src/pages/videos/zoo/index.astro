@@ -257,8 +257,8 @@ const zooWorkerUrl = import.meta.env.PUBLIC_ZOO_FEEDS_URL ?? '';
   }
 
   :global(.zoo-pill--active) {
-    background-color: rgba(75, 241, 172, 0.14);
-    border-color: var(--accent-emerald);
+    background-color: rgba(242, 243, 245, 0.12);
+    border-color: rgba(242, 243, 245, 0.78);
     color: var(--text-primary);
   }
 
@@ -279,8 +279,8 @@ const zooWorkerUrl = import.meta.env.PUBLIC_ZOO_FEEDS_URL ?? '';
     }
 
     :global(.zoo-pill--active:hover:not(:disabled)) {
-      background-color: rgba(75, 241, 172, 0.22);
-      border-color: var(--accent-emerald);
+      background-color: rgba(242, 243, 245, 0.18);
+      border-color: var(--text-primary);
     }
   }
 
@@ -293,8 +293,8 @@ const zooWorkerUrl = import.meta.env.PUBLIC_ZOO_FEEDS_URL ?? '';
   }
 
   :global(.zoo-dot--live) {
-    background-color: var(--accent-emerald);
-    box-shadow: 0 0 8px rgba(75, 241, 172, 0.7);
+    background-color: var(--text-primary);
+    box-shadow: 0 0 8px rgba(242, 243, 245, 0.65);
     animation: zoo-pulse 2.2s ease-in-out infinite;
   }
 
@@ -352,7 +352,7 @@ const zooWorkerUrl = import.meta.env.PUBLIC_ZOO_FEEDS_URL ?? '';
     content: '';
     position: absolute;
     inset: 0;
-    background-color: var(--accent-emerald);
+    background-color: rgba(242, 243, 245, 0.82);
     transform-origin: left center;
     transform: scaleX(0);
   }
@@ -462,9 +462,9 @@ const zooWorkerUrl = import.meta.env.PUBLIC_ZOO_FEEDS_URL ?? '';
     gap: 6px;
     padding: 3px 10px;
     border-radius: var(--radius-pill);
-    background-color: rgba(75, 241, 172, 0.12);
-    border: 1px solid rgba(75, 241, 172, 0.35);
-    color: var(--accent-emerald);
+    background-color: rgba(242, 243, 245, 0.1);
+    border: 1px solid rgba(242, 243, 245, 0.35);
+    color: var(--text-primary);
     font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.03em;
@@ -665,8 +665,8 @@ const zooWorkerUrl = import.meta.env.PUBLIC_ZOO_FEEDS_URL ?? '';
   }
 
   :global(.zoo-card--active) {
-    border-color: var(--accent-emerald);
-    box-shadow: 0 0 0 1px rgba(75, 241, 172, 0.35), var(--shadow-md);
+    border-color: rgba(242, 243, 245, 0.78);
+    box-shadow: 0 0 0 1px rgba(242, 243, 245, 0.22), var(--shadow-md);
   }
 
   @media (hover: hover) {
@@ -677,7 +677,7 @@ const zooWorkerUrl = import.meta.env.PUBLIC_ZOO_FEEDS_URL ?? '';
     }
 
     :global(.zoo-card--active:hover) {
-      border-color: var(--accent-emerald);
+      border-color: var(--text-primary);
     }
   }
 
@@ -713,8 +713,8 @@ const zooWorkerUrl = import.meta.env.PUBLIC_ZOO_FEEDS_URL ?? '';
     padding: 2px 8px;
     border-radius: var(--radius-pill);
     background-color: rgba(11, 12, 15, 0.82);
-    border: 1px solid rgba(75, 241, 172, 0.4);
-    color: var(--accent-emerald);
+    border: 1px solid rgba(242, 243, 245, 0.4);
+    color: var(--text-primary);
     font-size: 0.72rem;
     font-weight: 600;
     backdrop-filter: blur(4px);

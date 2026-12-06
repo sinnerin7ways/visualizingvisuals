@@ -295,6 +295,12 @@ const { items } = Astro.props;
     }
   }
 
+  function notifyAppState(): void {
+    window.dispatchEvent(
+      new CustomEvent('vv:app-state', { detail: { open: openFrames.size > 0 } })
+    );
+  }
+
   function closeAppTrigger(trigger: HTMLButtonElement): void {
     const panelId = trigger.dataset.openPanelId;
     if (panelId) {
@@ -306,6 +312,7 @@ const { items } = Astro.props;
     trigger.classList.remove('is-app-open');
     trigger.setAttribute('aria-expanded', 'false');
     delete trigger.dataset.openPanelId;
+    notifyAppState();
   }
 
   function closeAllOpenApps(): void {
@@ -365,6 +372,9 @@ const { items } = Astro.props;
     iframe.allow =
       'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
     iframe.allowFullscreen = true;
+    iframe.addEventListener('load', () => {
+      iframe.classList.add('is-loaded');
+    });
 
     openFrames.set(frameId, iframe);
 
@@ -375,6 +385,7 @@ const { items } = Astro.props;
     trigger.classList.add('is-app-open');
     trigger.setAttribute('aria-expanded', 'true');
     trigger.dataset.openPanelId = panelId;
+    notifyAppState();
   }
 
   document.querySelectorAll<HTMLElement>('[data-launcher-root]').forEach((root) => {
@@ -712,6 +723,12 @@ const { items } = Astro.props;
     height: 520px;
     border: none;
     background-color: transparent;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+
+  :global(.launcher-app-frame.is-loaded) {
+    opacity: 1;
   }
 
   @keyframes launcher-fan-out {

@@ -13,6 +13,10 @@ body.game-body-lock {
   overflow: hidden;
 }
 
+html.is-embedded .game-shell #canvas-container {
+  max-height: 680px;
+}
+
 .game-shell #canvas-container.game-stage--fullscreen,
 .game-shell #canvas-container:fullscreen,
 .game-shell #canvas-container:-webkit-full-screen {

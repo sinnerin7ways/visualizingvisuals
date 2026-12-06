@@ -139,6 +139,10 @@
   transform: translate(-50%, 0);
 }
 
+html.is-embedded .daily-toast {
+  top: 0.85rem;
+}
+
 /* Uniform Pill Controls Row (used by Clusters & Across assists) */
 .daily-controls {
   display: flex;
