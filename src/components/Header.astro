@@ -1,74 +1,33 @@
 ---
 import Logo from "./Logo.astro";
-
-interface NavItem {
-    label: string;
-    href: string;
-}
-
-const navItems: NavItem[] = [
-    { label: "Home", href: "/" },
-    { label: "Code Visuals", href: "/visualizations/" },
-    { label: "Games", href: "/games/" },
-    { label: "Videos", href: "/videos/" },
-    { label: "About & Contact", href: "/contact/" },
-];
-
-const currentPath = Astro.url.pathname;
 ---
 
 <header class="site-header">
-    <a href="/" class="site-header__title">
-        Visualizing Visuals
-    </a>
+    <span class="site-header__title">Visualizing Visuals</span>
 
-    <nav class="site-header__menu" aria-label="Main navigation">
+    <div class="site-header__menu">
         <button
             type="button"
             class="menu-btn"
             id="menu-toggle"
-            aria-expanded="false"
-            aria-controls="site-dropdown"
-            aria-label="Toggle navigation menu"
+            aria-label="Collapse all open folders and apps"
+            title="Collapse all"
         >
             <Logo size={36} class="menu-logo" />
-            <svg
-                class="menu-caret"
-                viewBox="0 0 12 8"
-                width="10"
-                height="7"
-                aria-hidden="true"
-            >
-                <polygon points="1,1 11,1 6,7" fill="currentColor" />
-            </svg>
         </button>
-
-        <div class="dropdown" id="site-dropdown">
-            {navItems.map((item) => {
-                const isActive =
-                    item.href === "/"
-                        ? currentPath === "/"
-                        : currentPath.startsWith(item.href);
-
-                return (
-                    <a
-                        href={item.href}
-                        aria-current={isActive ? "page" : undefined}
-                    >
-                        {item.label}
-                    </a>
-                );
-            })}
-        </div>
-    </nav>
+    </div>
 </header>
 
 <style>
+    .site-header__title {
+        user-select: none;
+        cursor: default;
+    }
+
     .menu-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
         min-width: var(--tap-target);
         min-height: var(--tap-target);
         padding: 0 4px;
@@ -77,7 +36,10 @@ const currentPath = Astro.url.pathname;
         border: none;
         border-radius: var(--radius-md);
         cursor: pointer;
-        transition: transform var(--ease-fast), color var(--ease-fast);
+        transition:
+            transform var(--ease-fast),
+            color var(--ease-fast),
+            opacity var(--ease-fast);
     }
 
     .menu-logo {
@@ -85,13 +47,8 @@ const currentPath = Astro.url.pathname;
         flex-shrink: 0;
     }
 
-    .menu-caret {
-        flex-shrink: 0;
-        transition: transform var(--ease-base);
-    }
-
-    .menu-btn[aria-expanded="true"] .menu-caret {
-        transform: rotate(180deg);
+    .menu-btn:active {
+        transform: scale(0.92);
     }
 
     @media (hover: hover) {
@@ -100,92 +57,19 @@ const currentPath = Astro.url.pathname;
             color: var(--text-primary);
         }
     }
-
-    .dropdown {
-        position: absolute;
-        top: calc(100% + var(--space-2));
-        right: 0;
-        z-index: 100;
-        min-width: 175px;
-        padding: var(--space-2) 0;
-        background-color: var(--surface-2);
-        border: 1px solid var(--border-default);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-md);
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(-6px);
-        transition:
-            opacity var(--ease-fast),
-            transform var(--ease-fast),
-            visibility var(--ease-fast);
-    }
-
-    .dropdown.is-open {
-        opacity: 1;
-        visibility: visible;
-        transform: translateY(0);
-    }
-
-    .dropdown a {
-        display: flex;
-        align-items: center;
-        min-height: var(--tap-target);
-        padding: 0 var(--space-4);
-        font-family: var(--font-display);
-        font-size: 1.05rem;
-        color: var(--text-secondary);
-        text-decoration: none;
-    }
-
-    .dropdown a[aria-current="page"] {
-        color: var(--text-primary);
-        background-color: var(--surface-3);
-    }
-
-    @media (hover: hover) {
-        .dropdown a:hover {
-            background-color: var(--surface-hover);
-            color: var(--text-primary);
-            text-decoration: none;
-        }
-    }
 </style>
 
 <script>
-    const toggleBtn = document.getElementById("menu-toggle");
-    const dropdown = document.getElementById("site-dropdown");
-
-    if (toggleBtn && dropdown) {
-        const setOpen = (open: boolean) => {
-            dropdown.classList.toggle("is-open", open);
-            toggleBtn.setAttribute("aria-expanded", String(open));
-        };
-
-        toggleBtn.addEventListener("click", (event) => {
-            event.stopPropagation();
-            const isCurrentlyOpen = dropdown.classList.contains("is-open");
-            setOpen(!isCurrentlyOpen);
-        });
-
-        document.addEventListener("click", (event) => {
-            const target = event.target as Node | null;
-            if (
-                target &&
-                !dropdown.contains(target) &&
-                !toggleBtn.contains(target)
-            ) {
-                setOpen(false);
-            }
-        });
-
-        document.addEventListener("keydown", (event) => {
-            if (
-                event.key === "Escape" &&
-                dropdown.classList.contains("is-open")
-            ) {
-                setOpen(false);
-                toggleBtn.focus();
+    const resetBtn = document.getElementById("menu-toggle");
+    if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+            const hasLauncher = Boolean(
+                document.querySelector("[data-launcher-root]")
+            );
+            if (hasLauncher) {
+                window.dispatchEvent(new CustomEvent("vv:collapse-all"));
+            } else {
+                window.location.href = "/";
             }
         });
     }

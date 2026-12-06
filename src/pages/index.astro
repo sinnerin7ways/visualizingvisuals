@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ProjectIconGrid from '../components/ProjectIconGrid.astro';
-import { homeLinks } from '../data/projects';
+import ExpandableIconGrid from '../components/ExpandableIconGrid.astro';
+import { siteTree } from '../data/projects';
 ---
 
 <BaseLayout title="Visuals: Home">
@@ -10,7 +10,7 @@ import { homeLinks } from '../data/projects';
     <p>Welcome to the site of sights to be seen.</p>
   </section>
 
-  <ProjectIconGrid items={homeLinks} />
+  <ExpandableIconGrid items={siteTree} />
 
   <div id="canvas-container" class="canvas-stage canvas-stage--pixelated"></div>
 </BaseLayout>

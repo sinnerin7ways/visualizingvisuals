@@ -2,7 +2,6 @@
 import '../styles/tokens.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
-import Breadcrumbs from '../components/Breadcrumbs.astro';
 
 interface Props {
   title: string;
@@ -22,6 +21,20 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+
+    <!-- Prevent header flash when opened inline inside the Home launcher -->
+    <script is:inline>
+      (function () {
+        try {
+          if (
+            window.self !== window.top ||
+            new URLSearchParams(window.location.search).has('embed')
+          ) {
+            document.documentElement.classList.add('is-embedded');
+          }
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Google Fonts: Coming Soon for display headings -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,8 +59,42 @@ const {
   <body>
     <Header />
     <main>
-      <Breadcrumbs />
       <slot />
     </main>
+
+    <script is:inline>
+      (function () {
+        if (!document.documentElement.classList.contains('is-embedded')) return;
+        var frameId =
+          new URLSearchParams(window.location.search).get('embed') || '';
+        var lastHeight = 0;
+
+        function reportHeight() {
+          var main = document.querySelector('main');
+          var bodyRect = document.body.getBoundingClientRect();
+          var measured = Math.ceil(
+            Math.max(bodyRect.height, main ? main.scrollHeight : 0)
+          );
+          if (measured > 0 && Math.abs(measured - lastHeight) >= 2) {
+            lastHeight = measured;
+            window.parent.postMessage(
+              { type: 'vv-embed-height', frameId: frameId, height: measured },
+              window.location.origin
+            );
+          }
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+          var ro = new ResizeObserver(reportHeight);
+          ro.observe(document.body);
+          var mainEl = document.querySelector('main');
+          if (mainEl) ro.observe(mainEl);
+        }
+
+        window.addEventListener('load', reportHeight);
+        window.addEventListener('resize', reportHeight);
+        reportHeight();
+      })();
+    </script>
   </body>
 </html>

@@ -1,0 +1,750 @@
+---
+import type { SiteNode } from '../data/projects';
+
+interface Props {
+  items: SiteNode[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="launcher-grid" data-launcher-root>
+  {
+    items.map((node) =>
+      node.kind === 'folder' && node.children?.length ? (
+        <div
+          class="launcher-folder"
+          data-folder-id={node.id}
+          data-folder-level="0"
+        >
+          <button
+            type="button"
+            class="project-link launcher-folder__trigger"
+            aria-expanded="false"
+            aria-controls={`folder-tray-${node.id}`}
+            data-folder-trigger={node.id}
+          >
+            <span class="launcher-icon-wrap">
+              <img
+                src={node.icon}
+                alt=""
+                width="130"
+                height="130"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="launcher-indicator" aria-hidden="true">
+                <svg
+                  class="launcher-indicator__chevron"
+                  viewBox="0 0 12 12"
+                  width="10"
+                  height="10"
+                  fill="none"
+                >
+                  <path
+                    d="M4.25 2.5L7.75 6L4.25 9.5"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <svg
+                  class="launcher-indicator__close"
+                  viewBox="0 0 12 12"
+                  width="10"
+                  height="10"
+                  fill="none"
+                >
+                  <path
+                    d="M3 3L9 9M9 3L3 9"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span>{node.title}</span>
+          </button>
+
+          <div
+            class="launcher-folder__children"
+            id={`folder-tray-${node.id}`}
+            role="group"
+            aria-label={`${node.title} items`}
+            hidden
+          >
+            {node.children.map((child, childIdx) =>
+              child.kind === 'folder' && child.children?.length ? (
+                <div
+                  class="launcher-folder launcher-folder--nested"
+                  data-folder-id={child.id}
+                  data-folder-level="1"
+                  style={`--stagger: ${childIdx}`}
+                >
+                  <button
+                    type="button"
+                    class="project-link launcher-folder__trigger"
+                    aria-expanded="false"
+                    aria-controls={`folder-tray-${child.id}`}
+                    data-folder-trigger={child.id}
+                  >
+                    <span class="launcher-icon-wrap">
+                      <img
+                        src={child.icon}
+                        alt=""
+                        width="130"
+                        height="130"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span class="launcher-indicator" aria-hidden="true">
+                        <svg
+                          class="launcher-indicator__chevron"
+                          viewBox="0 0 12 12"
+                          width="10"
+                          height="10"
+                          fill="none"
+                        >
+                          <path
+                            d="M4.25 2.5L7.75 6L4.25 9.5"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                        </svg>
+                        <svg
+                          class="launcher-indicator__close"
+                          viewBox="0 0 12 12"
+                          width="10"
+                          height="10"
+                          fill="none"
+                        >
+                          <path
+                            d="M3 3L9 9M9 3L3 9"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                          />
+                        </svg>
+                      </span>
+                    </span>
+                    <span>{child.title}</span>
+                  </button>
+
+                  <div
+                    class="launcher-folder__children"
+                    id={`folder-tray-${child.id}`}
+                    role="group"
+                    aria-label={`${child.title} items`}
+                    hidden
+                  >
+                    {child.children.map((grandchild, grandIdx) => (
+                      <button
+                        type="button"
+                        class="project-link launcher-child-item launcher-app__trigger"
+                        data-app-trigger={grandchild.id}
+                        data-app-href={grandchild.href}
+                        data-app-title={grandchild.title}
+                        aria-expanded="false"
+                        style={`--stagger: ${grandIdx}`}
+                      >
+                        <span class="launcher-icon-wrap">
+                          <img
+                            src={grandchild.icon}
+                            alt=""
+                            width="130"
+                            height="130"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                          <span
+                            class="launcher-indicator launcher-indicator--app"
+                            aria-hidden="true"
+                          >
+                            <svg
+                              viewBox="0 0 12 12"
+                              width="10"
+                              height="10"
+                              fill="none"
+                            >
+                              <path
+                                d="M3 3L9 9M9 3L3 9"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                              />
+                            </svg>
+                          </span>
+                        </span>
+                        <span>{grandchild.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  class="project-link launcher-child-item launcher-app__trigger"
+                  data-app-trigger={child.id}
+                  data-app-href={child.href}
+                  data-app-title={child.title}
+                  aria-expanded="false"
+                  style={`--stagger: ${childIdx}`}
+                >
+                  <span class="launcher-icon-wrap">
+                    <img
+                      src={child.icon}
+                      alt=""
+                      width="130"
+                      height="130"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span
+                      class="launcher-indicator launcher-indicator--app"
+                      aria-hidden="true"
+                    >
+                      <svg
+                        viewBox="0 0 12 12"
+                        width="10"
+                        height="10"
+                        fill="none"
+                      >
+                        <path
+                          d="M3 3L9 9M9 3L3 9"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                        />
+                      </svg>
+                    </span>
+                  </span>
+                  <span>{child.title}</span>
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      ) : (
+        <div class="launcher-root-app">
+          <button
+            type="button"
+            class="project-link launcher-app__trigger"
+            data-app-trigger={node.id}
+            data-app-href={node.href}
+            data-app-title={node.title}
+            aria-expanded="false"
+          >
+            <span class="launcher-icon-wrap">
+              <img
+                src={node.icon}
+                alt=""
+                width="130"
+                height="130"
+                loading="lazy"
+                decoding="async"
+              />
+              <span
+                class="launcher-indicator launcher-indicator--app"
+                aria-hidden="true"
+              >
+                <svg viewBox="0 0 12 12" width="10" height="10" fill="none">
+                  <path
+                    d="M3 3L9 9M9 3L3 9"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </span>
+            <span>{node.title}</span>
+          </button>
+        </div>
+      )
+    )
+  }
+</div>
+
+<script>
+  const openFrames = new Map<string, HTMLIFrameElement>();
+  let frameCounter = 0;
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data as
+      | { type?: string; frameId?: string; height?: number }
+      | null;
+    if (!data || data.type !== 'vv-embed-height' || !data.frameId) return;
+    const iframe = openFrames.get(data.frameId);
+    if (!iframe || typeof data.height !== 'number') return;
+    const nextHeight = Math.max(260, Math.min(data.height, 4200));
+    iframe.style.height = `${nextHeight}px`;
+  });
+
+  function withScrollAnchor(anchorEl: HTMLElement, mutate: () => void): void {
+    const beforeTop = anchorEl.getBoundingClientRect().top;
+    mutate();
+    const afterTop = anchorEl.getBoundingClientRect().top;
+    const deltaY = afterTop - beforeTop;
+    if (Math.abs(deltaY) > 1) {
+      window.scrollBy({ top: deltaY, behavior: 'instant' });
+    }
+  }
+
+  function closeAppTrigger(trigger: HTMLButtonElement): void {
+    const panelId = trigger.dataset.openPanelId;
+    if (panelId) {
+      const panel = document.getElementById(panelId);
+      const frameId = panel?.dataset.frameId;
+      if (frameId) openFrames.delete(frameId);
+      panel?.remove();
+    }
+    trigger.classList.remove('is-app-open');
+    trigger.setAttribute('aria-expanded', 'false');
+    delete trigger.dataset.openPanelId;
+  }
+
+  function closeAllOpenApps(): void {
+    document
+      .querySelectorAll<HTMLButtonElement>('.launcher-app__trigger.is-app-open')
+      .forEach((btn) => closeAppTrigger(btn));
+  }
+
+  function openAppTrigger(trigger: HTMLButtonElement): void {
+    const appId = trigger.dataset.appTrigger ?? 'app';
+    const href = trigger.dataset.appHref ?? '';
+    const title = trigger.dataset.appTitle ?? 'App';
+    if (!href) return;
+
+    // Only allow one individual app to be open at a time
+    closeAllOpenApps();
+
+    const frameId = `vv-frame-${appId}-${++frameCounter}`;
+    const panelId = `vv-panel-${frameId}`;
+
+    const panel = document.createElement('section');
+    panel.id = panelId;
+    panel.className = 'launcher-app-panel';
+    panel.dataset.frameId = frameId;
+    panel.setAttribute('aria-label', title);
+
+    // Ultra-minimal floating action controls (open standalone / close)
+    const controls = document.createElement('div');
+    controls.className = 'launcher-app-panel__controls';
+
+    const openTab = document.createElement('a');
+    openTab.className = 'launcher-app-panel__btn';
+    openTab.href = href;
+    openTab.title = `Open ${title} full page`;
+    openTab.setAttribute('aria-label', `Open ${title} full page`);
+    openTab.textContent = '↗';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'launcher-app-panel__btn';
+    closeBtn.title = `Close ${title}`;
+    closeBtn.setAttribute('aria-label', `Close ${title}`);
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', () => {
+      withScrollAnchor(trigger, () => closeAppTrigger(trigger));
+      trigger.focus();
+    });
+
+    controls.append(openTab, closeBtn);
+
+    const iframe = document.createElement('iframe');
+    iframe.className = 'launcher-app-frame';
+    iframe.title = title;
+    const embedUrl = new URL(href, window.location.origin);
+    embedUrl.searchParams.set('embed', frameId);
+    iframe.src = embedUrl.toString();
+    iframe.allow =
+      'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
+    iframe.allowFullscreen = true;
+
+    openFrames.set(frameId, iframe);
+
+    panel.append(controls, iframe);
+
+    // Insert the app view immediately after the app's icon
+    trigger.insertAdjacentElement('afterend', panel);
+    trigger.classList.add('is-app-open');
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.dataset.openPanelId = panelId;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-launcher-root]').forEach((root) => {
+    const closeFolder = (folderEl: HTMLElement) => {
+      folderEl
+        .querySelectorAll<HTMLButtonElement>('.launcher-app__trigger.is-app-open')
+        .forEach((appBtn) => closeAppTrigger(appBtn));
+
+      folderEl.classList.remove('is-open');
+      const trigger = folderEl.querySelector<HTMLButtonElement>(
+        ':scope > [data-folder-trigger]'
+      );
+      const tray = folderEl.querySelector<HTMLElement>(
+        ':scope > .launcher-folder__children'
+      );
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      if (tray) tray.hidden = true;
+
+      folderEl
+        .querySelectorAll<HTMLElement>('.launcher-folder.is-open')
+        .forEach((nested) => closeFolder(nested));
+    };
+
+    const openFolder = (folderEl: HTMLElement) => {
+      folderEl.classList.add('is-open');
+      const trigger = folderEl.querySelector<HTMLButtonElement>(
+        ':scope > [data-folder-trigger]'
+      );
+      const tray = folderEl.querySelector<HTMLElement>(
+        ':scope > .launcher-folder__children'
+      );
+      if (trigger) trigger.setAttribute('aria-expanded', 'true');
+      if (tray) tray.hidden = false;
+    };
+
+    const collapseAll = () => {
+      closeAllOpenApps();
+      root
+        .querySelectorAll<HTMLElement>('.launcher-folder.is-open')
+        .forEach((folderEl) => closeFolder(folderEl));
+    };
+
+    window.addEventListener('vv:collapse-all', collapseAll);
+
+    root.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null;
+
+      const appTrigger = target?.closest<HTMLButtonElement>('[data-app-trigger]');
+      if (appTrigger && root.contains(appTrigger)) {
+        withScrollAnchor(appTrigger, () => {
+          if (appTrigger.classList.contains('is-app-open')) {
+            closeAppTrigger(appTrigger);
+          } else {
+            openAppTrigger(appTrigger);
+          }
+        });
+        return;
+      }
+
+      const folderTrigger = target?.closest<HTMLButtonElement>('[data-folder-trigger]');
+      if (!folderTrigger || !root.contains(folderTrigger)) return;
+
+      const folderEl = folderTrigger.closest<HTMLElement>('.launcher-folder');
+      if (!folderEl) return;
+
+      withScrollAnchor(folderTrigger, () => {
+        if (folderEl.classList.contains('is-open')) {
+          closeFolder(folderEl);
+        } else {
+          openFolder(folderEl);
+        }
+      });
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+
+      const openApp = root.querySelector<HTMLButtonElement>(
+        '.launcher-app__trigger.is-app-open'
+      );
+      if (openApp) {
+        withScrollAnchor(openApp, () => closeAppTrigger(openApp));
+        openApp.focus();
+        return;
+      }
+
+      const activeEl = document.activeElement as HTMLElement | null;
+      const focusedFolder = activeEl?.closest<HTMLElement>('.launcher-folder.is-open');
+      const openFolders = root.querySelectorAll<HTMLElement>('.launcher-folder.is-open');
+      const targetFolder = focusedFolder ?? openFolders[openFolders.length - 1];
+      if (!targetFolder) return;
+
+      const trigger = targetFolder.querySelector<HTMLButtonElement>(
+        ':scope > [data-folder-trigger]'
+      );
+      if (trigger) {
+        withScrollAnchor(trigger, () => closeFolder(targetFolder));
+        trigger.focus();
+      } else {
+        closeFolder(targetFolder);
+      }
+    });
+  });
+</script>
+
+<style>
+  .launcher-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: min(4vw, 24px);
+    padding: var(--space-2) var(--space-2) var(--space-4);
+    width: 100%;
+    overflow-anchor: none;
+  }
+
+  /*
+   * Keep identical padding on folders and top-level apps so every icon
+   * shares the exact same baseline and never shifts when toggled.
+   */
+  .launcher-folder,
+  .launcher-root-app {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: min(4.5vw, 28px);
+    padding: var(--space-3);
+    border-radius: 16px;
+    border: 1px solid transparent;
+    transition:
+      background-color var(--ease-base),
+      border-color var(--ease-base),
+      box-shadow var(--ease-base);
+  }
+
+  /* Subtle dark tray container when expanded */
+  .launcher-folder.is-open {
+    background-color: var(--surface-1);
+    border-color: rgba(242, 243, 245, 0.22);
+    box-shadow: var(--shadow-md);
+    max-width: 100%;
+  }
+
+  /* Expand wrapper to full width cleanly when it contains an open app panel */
+  .launcher-folder:has(.launcher-app-panel),
+  .launcher-root-app:has(.launcher-app-panel) {
+    width: 100%;
+  }
+
+  .launcher-root-app:has(.launcher-app-panel) {
+    background-color: var(--surface-1);
+    border-color: rgba(242, 243, 245, 0.22);
+    box-shadow: var(--shadow-md);
+  }
+
+  .launcher-folder--nested {
+    padding: var(--space-2);
+    border-radius: 14px;
+  }
+
+  .launcher-folder--nested.is-open {
+    background-color: var(--surface-2);
+    border-color: rgba(242, 243, 245, 0.3);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .launcher-folder__trigger,
+  .launcher-app__trigger {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+  }
+
+  .launcher-icon-wrap {
+    position: relative;
+    display: block;
+    width: clamp(80px, 18vw, 130px);
+    height: clamp(80px, 18vw, 130px);
+  }
+
+  .launcher-icon-wrap img {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Minimal grayscale corner indicator */
+  .launcher-indicator {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-pill);
+    background-color: rgba(11, 12, 15, 0.84);
+    border: 1px solid rgba(242, 243, 245, 0.35);
+    color: rgba(242, 243, 245, 0.85);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition:
+      background-color var(--ease-fast),
+      border-color var(--ease-fast),
+      color var(--ease-fast),
+      opacity var(--ease-fast);
+  }
+
+  .launcher-indicator__close {
+    display: none;
+  }
+
+  .launcher-indicator--app {
+    opacity: 0;
+  }
+
+  /* Near-white grayscale active outline when expanded */
+  .launcher-folder.is-open > .launcher-folder__trigger .launcher-icon-wrap img,
+  .launcher-app__trigger.is-app-open .launcher-icon-wrap img {
+    border-color: rgba(242, 243, 245, 0.78);
+    box-shadow: 0 0 0 1px rgba(242, 243, 245, 0.25), var(--shadow-sm);
+  }
+
+  .launcher-folder.is-open > .launcher-folder__trigger > span:last-child,
+  .launcher-app__trigger.is-app-open > span:last-child {
+    color: var(--text-primary);
+  }
+
+  .launcher-folder.is-open > .launcher-folder__trigger .launcher-indicator,
+  .launcher-app__trigger.is-app-open .launcher-indicator--app {
+    opacity: 1;
+    background-color: rgba(242, 243, 245, 0.14);
+    border-color: rgba(242, 243, 245, 0.82);
+    color: var(--text-primary);
+  }
+
+  .launcher-folder.is-open
+    > .launcher-folder__trigger
+    .launcher-indicator__chevron {
+    display: none;
+  }
+
+  .launcher-folder.is-open
+    > .launcher-folder__trigger
+    .launcher-indicator__close {
+    display: block;
+  }
+
+  /* Children fan out to the right of the folder icon */
+  .launcher-folder__children {
+    display: contents;
+  }
+
+  .launcher-folder__children[hidden] {
+    display: none;
+  }
+
+  /* Staggered horizontal slide-in from the folder icon */
+  .launcher-folder.is-open
+    > .launcher-folder__children
+    > .launcher-child-item,
+  .launcher-folder.is-open
+    > .launcher-folder__children
+    > .launcher-folder--nested {
+    animation: launcher-fan-out 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--stagger, 0) * 24ms);
+  }
+
+  /* Seamless inline embedded app view inserted directly after the app's icon */
+  :global(.launcher-app-panel) {
+    position: relative;
+    flex: 1 0 100%;
+    width: 100%;
+    background-color: var(--surface-0);
+    border: 1px solid rgba(242, 243, 245, 0.2);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    animation: launcher-panel-open 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  :global(.launcher-app-panel__controls) {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px;
+    border-radius: var(--radius-md);
+    background-color: rgba(11, 12, 15, 0.72);
+    border: 1px solid rgba(242, 243, 245, 0.14);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  :global(.launcher-app-panel__btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    text-decoration: none;
+    transition:
+      background-color var(--ease-fast),
+      border-color var(--ease-fast),
+      color var(--ease-fast);
+  }
+
+  @media (hover: hover) {
+    :global(.launcher-app-panel__btn:hover) {
+      background-color: rgba(242, 243, 245, 0.12);
+      border-color: rgba(242, 243, 245, 0.32);
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+  }
+
+  :global(.launcher-app-frame) {
+    display: block;
+    width: 100%;
+    height: 520px;
+    border: none;
+    background-color: transparent;
+  }
+
+  @keyframes launcher-fan-out {
+    from {
+      opacity: 0;
+      transform: translateX(-14px) scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  @keyframes launcher-panel-open {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .launcher-folder.is-open
+      > .launcher-folder__children
+      > .launcher-child-item,
+    .launcher-folder.is-open
+      > .launcher-folder__children
+      > .launcher-folder--nested,
+    :global(.launcher-app-panel) {
+      animation: none;
+    }
+  }
+</style>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Calendar outer frame -->
+  <rect
+    x="42"
+    y="56"
+    width="172"
+    height="156"
+    rx="26"
+    stroke="#F2F3F5"
+    stroke-width="18"
+  />
+  <!-- Top binding rings -->
+  <path
+    d="M88 38V68M168 38V68"
+    stroke="#F2F3F5"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+  <!-- Header divider -->
+  <path
+    d="M42 102H214"
+    stroke="#F2F3F5"
+    stroke-width="16"
+  />
+  <!-- 3x2 puzzle tiles (2 solved solid, 4 outlined) -->
+  <rect x="74" y="124" width="24" height="24" rx="6" stroke="#F2F3F5" stroke-width="10"/>
+  <rect x="116" y="124" width="24" height="24" rx="6" fill="#F2F3F5"/>
+  <rect x="158" y="124" width="24" height="24" rx="6" stroke="#F2F3F5" stroke-width="10"/>
+
+  <rect x="74" y="164" width="24" height="24" rx="6" stroke="#F2F3F5" stroke-width="10"/>
+  <rect x="116" y="164" width="24" height="24" rx="6" stroke="#F2F3F5" stroke-width="10"/>
+  <rect x="158" y="164" width="24" height="24" rx="6" fill="#F2F3F5"/>
+</svg>

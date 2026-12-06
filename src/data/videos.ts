@@ -3,6 +3,8 @@ export interface VideoItem {
   youtubeId: string;
 }
 
+export const YOUTUBE_CHANNEL_URL = ['https://www.youtube.com', '@visualizingvisuals'].join('/');
+
 export const videos: VideoItem[] = [
   {
     title: 'Living the Dream',

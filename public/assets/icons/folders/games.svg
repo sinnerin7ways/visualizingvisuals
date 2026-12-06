@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Joystick ball top -->
+  <circle
+    cx="128"
+    cy="76"
+    r="30"
+    stroke="#F2F3F5"
+    stroke-width="18"
+  />
+  <!-- Stem -->
+  <path
+    d="M128 106V148"
+    stroke="#F2F3F5"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+  <!-- Tactile arcade button -->
+  <path
+    d="M66 148V136C66 131.6 69.6 128 74 128H92C96.4 128 100 131.6 100 136V148"
+    stroke="#F2F3F5"
+    stroke-width="16"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Base console -->
+  <rect
+    x="38"
+    y="148"
+    width="180"
+    height="58"
+    rx="22"
+    stroke="#F2F3F5"
+    stroke-width="18"
+  />
+</svg>

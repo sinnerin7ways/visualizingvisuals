@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Subtle open geometric circle arc framing pi -->
+  <path
+    d="M208 158A86 86 0 1 1 208 98"
+    stroke="#F2F3F5"
+    stroke-width="14"
+    stroke-linecap="round"
+    opacity="0.32"
+  />
+  <!-- Top crossbar of pi -->
+  <path
+    d="M72 92C96 86 154 86 184 90"
+    stroke="#F2F3F5"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+  <!-- Left leg -->
+  <path
+    d="M104 90C102 126 98 154 88 174"
+    stroke="#F2F3F5"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+  <!-- Right leg with classic gentle hook -->
+  <path
+    d="M150 90V154C150 168 158 174 170 174C176 174 181 172 184 169"
+    stroke="#F2F3F5"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Clapperboard body -->
+  <rect
+    x="42"
+    y="72"
+    width="172"
+    height="136"
+    rx="24"
+    stroke="#F2F3F5"
+    stroke-width="18"
+  />
+  <!-- Clapper top divider -->
+  <path
+    d="M42 110H214"
+    stroke="#F2F3F5"
+    stroke-width="16"
+  />
+  <!-- Diagonal clapper stripes -->
+  <path
+    d="M84 72L68 110M136 72L120 110M188 72L172 110"
+    stroke="#F2F3F5"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+  <!-- Centered play mark -->
+  <path
+    d="M114 136L154 159L114 182V136Z"
+    fill="#F2F3F5"
+    stroke="#F2F3F5"
+    stroke-width="8"
+    stroke-linejoin="round"
+  />
+</svg>

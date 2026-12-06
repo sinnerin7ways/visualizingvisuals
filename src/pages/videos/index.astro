@@ -1,24 +1,21 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import VideoGrid from '../../components/VideoGrid.astro';
-import { videos } from '../../data/videos';
+import ProjectIconGrid from '../../components/ProjectIconGrid.astro';
+import { videoPages } from '../../data/projects';
+
+const sortedVideoPages = [...videoPages].sort((a, b) =>
+  a.title.localeCompare(b.title)
+);
 ---
 
-<BaseLayout title="Visuals: Videos">
+<BaseLayout
+  title="Visuals: Videos"
+  description="YouTube videos and live wildlife feeds on Visualizing Visuals."
+>
   <h1 class="page-title">Videos</h1>
   <section class="page-intro">
-    <p>
-      Embedded from my{' '}
-      <a
-        href="https://www.youtube.com/@visualizingvisuals"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        YouTube
-      </a>{' '}
-      channel.
-    </p>
+    <p>Channel videos and live camera feeds.</p>
   </section>
 
-  <VideoGrid items={videos} />
+  <ProjectIconGrid items={sortedVideoPages} />
 </BaseLayout>

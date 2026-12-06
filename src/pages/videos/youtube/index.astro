@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import VideoGrid from '../../../components/VideoGrid.astro';
+import { videos, YOUTUBE_CHANNEL_URL } from '../../../data/videos';
+---
+
+<BaseLayout
+  title="Visuals: YouTube"
+  description="Channel videos from Visualizing Visuals."
+>
+  <h1 class="page-title">YouTube</h1>
+  <section class="page-intro">
+    <p>
+      Embedded from my{' '}
+      <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer">
+        YouTube
+      </a>{' '}
+      channel.
+    </p>
+  </section>
+
+  <VideoGrid items={videos} />
+</BaseLayout>
