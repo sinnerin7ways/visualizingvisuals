@@ -1,3 +1,4 @@
+import { fetchDailyMetaJson, postDailyJson } from '../dailyShared';
 import {
   evaluateGuess,
   FALLBACK_SOLUTIONS,
@@ -7,10 +8,6 @@ import {
   WORD_LENGTH,
 } from './engine';
 import type { DailyMeta, GuessResult, PuzzleSource } from './types';
-
-const WORKER_BASE_URL = (import.meta.env.PUBLIC_DAILY_GAMES_URL ?? '')
-  .trim()
-  .replace(/\/+$/, '');
 
 let cachedDictionary: Set<string> | null = null;
 
@@ -36,30 +33,17 @@ export async function loadDictionary(): Promise<Set<string>> {
 }
 
 export async function fetchDailyMeta(date: string): Promise<DailyMeta> {
-  if (WORKER_BASE_URL) {
-    try {
-      const res = await fetch(
-        `${WORKER_BASE_URL}/letters/meta?date=${encodeURIComponent(date)}`,
-        { headers: { Accept: 'application/json' } }
-      );
-      if (res.ok) {
-        const data = (await res.json()) as Partial<DailyMeta>;
-        if (
-          typeof data.date === 'string' &&
-          typeof data.puzzleNumber === 'number'
-        ) {
-          return {
-            date: data.date,
-            puzzleNumber: data.puzzleNumber,
-            wordLength: data.wordLength ?? WORD_LENGTH,
-            maxGuesses: data.maxGuesses ?? MAX_GUESSES,
-            source: 'official',
-          };
-        }
-      }
-    } catch {
-      // Fall through to deterministic local daily mode.
-    }
+  const data = await fetchDailyMetaJson<Partial<DailyMeta>>(
+    `/letters/meta?date=${encodeURIComponent(date)}`
+  );
+  if (data && typeof data.date === 'string' && typeof data.puzzleNumber === 'number') {
+    return {
+      date: data.date,
+      puzzleNumber: data.puzzleNumber,
+      wordLength: data.wordLength ?? WORD_LENGTH,
+      maxGuesses: data.maxGuesses ?? MAX_GUESSES,
+      source: 'official',
+    };
   }
 
   return {
@@ -77,25 +61,14 @@ export async function validateGuess(
   attempt: number,
   source: PuzzleSource
 ): Promise<GuessResult> {
-  if (source === 'official' && WORKER_BASE_URL) {
-    const res = await fetch(`${WORKER_BASE_URL}/letters/guess`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({ date, guess, attempt }),
-    });
-
-    if (!res.ok) {
-      const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(errBody.error || 'Could not validate guess right now.');
-    }
-
-    return (await res.json()) as GuessResult;
+  if (source === 'official') {
+    return postDailyJson<GuessResult>(
+      '/letters/guess',
+      { date, guess, attempt },
+      'Could not validate guess right now.'
+    );
   }
 
-  // Deterministic local fallback (used when PUBLIC_DAILY_GAMES_URL is not configured)
   const solution = getLocalFallbackSolution(date);
   const states = evaluateGuess(guess, solution);
   const won = states.every((s) => s === 'correct');

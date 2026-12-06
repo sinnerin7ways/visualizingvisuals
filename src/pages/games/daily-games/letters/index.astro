@@ -1,4 +1,5 @@
 ---
+import '../../../../styles/daily-game.css';
 import '../../../../styles/letters.css';
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
 ---
@@ -12,25 +13,33 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
     <p>Guess today's 5-letter word in six tries.</p>
   </section>
 
-  <div id="letters-app" class="letters-shell">
-    <div id="letters-toast" class="letters-toast" role="status" aria-live="polite"></div>
+  <div id="letters-app" class="daily-shell letters-shell">
+    <div id="letters-toast" class="daily-toast" role="status" aria-live="polite"></div>
 
-    <header class="letters-toolbar">
-      <div class="letters-meta">
+    <header class="daily-toolbar">
+      <div class="daily-meta">
         <span id="letters-puzzle-meta">Loading…</span>
-        <span id="letters-source-badge" class="letters-badge" data-source="local">
+        <span id="letters-source-badge" class="daily-badge" data-source="local">
           Local Daily
         </span>
       </div>
 
-      <div class="letters-actions">
-        <button id="letters-mute-btn" class="letters-icon-btn" type="button" aria-pressed="true">
+      <div class="daily-actions">
+        <button
+          id="letters-help-btn"
+          class="daily-btn daily-btn--icon"
+          type="button"
+          aria-label="How to play"
+        >
+          ?
+        </button>
+        <button id="letters-mute-btn" class="daily-btn" type="button" aria-pressed="true">
           Sound: On
         </button>
-        <button id="letters-stats-btn" class="letters-icon-btn" type="button">
+        <button id="letters-stats-btn" class="daily-btn" type="button">
           Stats
         </button>
-        <button id="letters-settings-btn" class="letters-icon-btn" type="button">
+        <button id="letters-settings-btn" class="daily-btn" type="button">
           Options
         </button>
       </div>
@@ -46,28 +55,73 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
 
     <div
       id="letters-keyboard"
-      class="letters-keyboard"
+      class="daily-keyboard"
       role="group"
       aria-label="On-screen keyboard"
     >
     </div>
   </div>
 
+  <!-- How to Play Modal -->
+  <div
+    id="letters-help-modal"
+    class="daily-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="letters-help-title"
+    hidden
+  >
+    <div class="daily-modal__card">
+      <div class="daily-modal__header">
+        <h2 id="letters-help-title" class="daily-modal__title">How to Play</h2>
+        <button
+          type="button"
+          class="daily-modal__close"
+          data-close-modal
+          aria-label="Close instructions"
+        >
+          ✕
+        </button>
+      </div>
+
+      <ul class="daily-help-list">
+        <li>Guess the <strong>5-letter word</strong> in 6 tries.</li>
+        <li>Each guess must be a valid 5-letter word. Press <strong>Enter</strong> to submit.</li>
+        <li>Tile colors update after each guess to show how close your letters are.</li>
+      </ul>
+
+      <div class="daily-help-swatches">
+        <span class="daily-swatch">
+          <span class="daily-swatch__dot" style="background: #4bf1ac;"></span>
+          Correct spot
+        </span>
+        <span class="daily-swatch">
+          <span class="daily-swatch__dot" style="background: #f5b841;"></span>
+          Wrong spot
+        </span>
+        <span class="daily-swatch">
+          <span class="daily-swatch__dot" style="background: #52586a;"></span>
+          Not in word
+        </span>
+      </div>
+    </div>
+  </div>
+
   <!-- Stats Modal -->
   <div
     id="letters-stats-modal"
-    class="letters-modal"
+    class="daily-modal"
     role="dialog"
     aria-modal="true"
     aria-labelledby="letters-stats-title"
     hidden
   >
-    <div class="letters-modal__card">
-      <div class="letters-modal__header">
-        <h2 id="letters-stats-title" class="letters-modal__title">Statistics</h2>
+    <div class="daily-modal__card">
+      <div class="daily-modal__header">
+        <h2 id="letters-stats-title" class="daily-modal__title">Statistics</h2>
         <button
           type="button"
-          class="letters-modal__close"
+          class="daily-modal__close"
           data-close-modal
           aria-label="Close statistics"
         >
@@ -75,36 +129,40 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
         </button>
       </div>
 
-      <p id="letters-solution-reveal" class="letters-solution-reveal" hidden></p>
+      <p
+        id="letters-solution-reveal"
+        class="daily-modal__banner letters-solution-reveal"
+        hidden
+      ></p>
 
-      <div class="letters-stats-grid">
-        <div class="letters-stat-box">
-          <span id="letters-stat-played" class="letters-stat-val">0</span>
-          <span class="letters-stat-lbl">Played</span>
+      <div class="daily-stats-grid">
+        <div class="daily-stat-box">
+          <span id="letters-stat-played" class="daily-stat-val">0</span>
+          <span class="daily-stat-lbl">Played</span>
         </div>
-        <div class="letters-stat-box">
-          <span id="letters-stat-winpct" class="letters-stat-val">0%</span>
-          <span class="letters-stat-lbl">Win %</span>
+        <div class="daily-stat-box">
+          <span id="letters-stat-winpct" class="daily-stat-val">0%</span>
+          <span class="daily-stat-lbl">Win %</span>
         </div>
-        <div class="letters-stat-box">
-          <span id="letters-stat-streak" class="letters-stat-val">0</span>
-          <span class="letters-stat-lbl">Streak</span>
+        <div class="daily-stat-box">
+          <span id="letters-stat-streak" class="daily-stat-val">0</span>
+          <span class="daily-stat-lbl">Streak</span>
         </div>
-        <div class="letters-stat-box">
-          <span id="letters-stat-maxstreak" class="letters-stat-val">0</span>
-          <span class="letters-stat-lbl">Max</span>
+        <div class="daily-stat-box">
+          <span id="letters-stat-maxstreak" class="daily-stat-val">0</span>
+          <span class="daily-stat-lbl">Max</span>
         </div>
       </div>
 
       <h3 class="letters-section-label">Guess Distribution</h3>
       <div id="letters-distribution" class="letters-distribution"></div>
 
-      <div class="letters-modal__footer">
-        <div class="letters-next-wrap">
-          <span class="letters-next-label">Next Puzzle</span>
-          <span id="letters-countdown" class="letters-countdown">--:--:--</span>
+      <div class="daily-modal__footer">
+        <div class="daily-next-wrap">
+          <span class="daily-next-label">Next Puzzle</span>
+          <span id="letters-countdown" class="daily-countdown">--:--:--</span>
         </div>
-        <button id="letters-share-btn" type="button" class="letters-share-btn" hidden>
+        <button id="letters-share-btn" type="button" class="daily-share-btn" hidden>
           Share Results
         </button>
       </div>
@@ -114,18 +172,18 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
   <!-- Options Modal -->
   <div
     id="letters-settings-modal"
-    class="letters-modal"
+    class="daily-modal"
     role="dialog"
     aria-modal="true"
     aria-labelledby="letters-settings-title"
     hidden
   >
-    <div class="letters-modal__card">
-      <div class="letters-modal__header">
-        <h2 id="letters-settings-title" class="letters-modal__title">Options</h2>
+    <div class="daily-modal__card">
+      <div class="daily-modal__header">
+        <h2 id="letters-settings-title" class="daily-modal__title">Options</h2>
         <button
           type="button"
-          class="letters-modal__close"
+          class="daily-modal__close"
           data-close-modal
           aria-label="Close options"
         >

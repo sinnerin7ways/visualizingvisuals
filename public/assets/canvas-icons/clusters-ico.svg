@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#12141b" />
+      <stop offset="100%" stop-color="#090a0e" />
+    </linearGradient>
+    <filter id="glow-0" x="-20%" y="-40%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#4bf1ac" flood-opacity="0.45" />
+    </filter>
+    <filter id="glow-1" x="-20%" y="-40%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#f5b841" flood-opacity="0.42" />
+    </filter>
+    <filter id="glow-2" x="-20%" y="-40%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#38e8ff" flood-opacity="0.42" />
+    </filter>
+    <filter id="glow-3" x="-20%" y="-40%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#c58aff" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="34" fill="url(#bg)" stroke="#262a33" stroke-width="4" />
+
+  <!-- Four stacked tier cluster bands, each showing 4 connected glowing nodes -->
+  <!-- Tier 0: Emerald -->
+  <rect x="34" y="38" width="188" height="36" rx="10" fill="#4bf1ac" fill-opacity="0.16" stroke="#4bf1ac" stroke-width="2.5" filter="url(#glow-0)" />
+  <circle cx="68" cy="56" r="5" fill="#4bf1ac" />
+  <circle cx="108" cy="56" r="5" fill="#4bf1ac" />
+  <circle cx="148" cy="56" r="5" fill="#4bf1ac" />
+  <circle cx="188" cy="56" r="5" fill="#4bf1ac" />
+
+  <!-- Tier 1: Amber -->
+  <rect x="34" y="86" width="188" height="36" rx="10" fill="#f5b841" fill-opacity="0.16" stroke="#f5b841" stroke-width="2.5" filter="url(#glow-1)" />
+  <circle cx="68" cy="104" r="5" fill="#f5b841" />
+  <circle cx="108" cy="104" r="5" fill="#f5b841" />
+  <circle cx="148" cy="104" r="5" fill="#f5b841" />
+  <circle cx="188" cy="104" r="5" fill="#f5b841" />
+
+  <!-- Tier 2: Cyan -->
+  <rect x="34" y="134" width="188" height="36" rx="10" fill="#38e8ff" fill-opacity="0.16" stroke="#38e8ff" stroke-width="2.5" filter="url(#glow-2)" />
+  <circle cx="68" cy="152" r="5" fill="#38e8ff" />
+  <circle cx="108" cy="152" r="5" fill="#38e8ff" />
+  <circle cx="148" cy="152" r="5" fill="#38e8ff" />
+  <circle cx="188" cy="152" r="5" fill="#38e8ff" />
+
+  <!-- Tier 3: Violet -->
+  <rect x="34" y="182" width="188" height="36" rx="10" fill="#c58aff" fill-opacity="0.16" stroke="#c58aff" stroke-width="2.5" filter="url(#glow-3)" />
+  <circle cx="68" cy="200" r="5" fill="#c58aff" />
+  <circle cx="108" cy="200" r="5" fill="#c58aff" />
+  <circle cx="148" cy="200" r="5" fill="#c58aff" />
+  <circle cx="188" cy="200" r="5" fill="#c58aff" />
+</svg>

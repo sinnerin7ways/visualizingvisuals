@@ -1,11 +1,14 @@
 ---
+import "../../../styles/daily-game.css";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import ProjectIconGrid from "../../../components/ProjectIconGrid.astro";
 import { dailyGames } from "../../../data/projects";
 
 const sortedDailyGames = [...dailyGames].sort((a, b) =>
     a.title.localeCompare(b.title),
 );
+
+const slugForHref = (href: string) =>
+    href.replace(/^\/+|\/+$/g, "").split("/").pop() ?? "";
 ---
 
 <BaseLayout
@@ -18,8 +21,89 @@ const sortedDailyGames = [...dailyGames].sort((a, b) =>
     </section>
 
     {sortedDailyGames.length > 0 ? (
-        <ProjectIconGrid items={sortedDailyGames} />
+        <div class="daily-hub-grid">
+            {sortedDailyGames.map((item) => (
+                <div class="daily-hub-card">
+                    <a href={item.href} class="project-link">
+                        <img
+                            src={item.icon}
+                            alt=""
+                            width="130"
+                            height="130"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                        <span>{item.title}</span>
+                    </a>
+                    <span
+                        class="daily-hub-pill"
+                        data-daily-status={slugForHref(item.href)}
+                        data-status="new"
+                    >
+                        Play Today
+                    </span>
+                </div>
+            ))}
+        </div>
     ) : (
         <p class="page-intro">First daily games coming soon.</p>
     )}
 </BaseLayout>
+
+<script>
+    import { getLocalDateString } from "../../../games/dailyShared";
+
+    type HubState = { status: "new" | "progress" | "solved" | "missed"; label: string };
+
+    function readDailyState(storageKey: string, today: string): HubState {
+        try {
+            const raw = window.localStorage.getItem(storageKey);
+            if (!raw) return { status: "new", label: "Play Today" };
+            const parsed = JSON.parse(raw) as {
+                daily?: {
+                    date?: string;
+                    status?: string;
+                    rows?: unknown[];
+                    cells?: string[];
+                    guessHistory?: unknown[];
+                };
+            };
+            const daily = parsed.daily;
+            if (!daily || daily.date !== today) {
+                return { status: "new", label: "Play Today" };
+            }
+            if (daily.status === "won" || daily.status === "solved") {
+                return { status: "solved", label: "Solved Today" };
+            }
+            if (daily.status === "lost") {
+                return { status: "missed", label: "Completed" };
+            }
+            const hasActivity =
+                (Array.isArray(daily.rows) && daily.rows.length > 0) ||
+                (Array.isArray(daily.cells) && daily.cells.some(Boolean)) ||
+                (Array.isArray(daily.guessHistory) && daily.guessHistory.length > 0);
+            if (hasActivity) {
+                return { status: "progress", label: "In Progress" };
+            }
+        } catch {
+            // Ignore malformed storage or private-mode access errors.
+        }
+        return { status: "new", label: "Play Today" };
+    }
+
+    const today = getLocalDateString();
+    const keyMap: Record<string, string> = {
+        across: "vv_across_v1",
+        clusters: "vv_clusters_v1",
+        letters: "vv_letters_v1",
+    };
+
+    document.querySelectorAll<HTMLElement>("[data-daily-status]").forEach((el) => {
+        const slug = el.dataset.dailyStatus ?? "";
+        const storageKey = keyMap[slug];
+        if (!storageKey) return;
+        const { status, label } = readDailyState(storageKey, today);
+        el.dataset.status = status;
+        el.textContent = label;
+    });
+</script>

@@ -1,3 +1,4 @@
+import { isConsecutiveDay } from '../dailyShared';
 import type { DailyMeta, DailyProgress, LettersStats, LettersStore } from './types';
 
 const STORAGE_KEY = 'vv_letters_v1';
@@ -20,15 +21,6 @@ function createDefaultStore(): LettersStore {
       muted: false,
     },
   };
-}
-
-function isConsecutiveDay(prevDate: string, nextDate: string): boolean {
-  const [py, pm, pd] = prevDate.split('-').map(Number);
-  const [ny, nm, nd] = nextDate.split('-').map(Number);
-  return (
-    Date.UTC(ny, (nm || 1) - 1, nd || 1) - Date.UTC(py, (pm || 1) - 1, pd || 1) ===
-    86_400_000
-  );
 }
 
 export function loadStore(): LettersStore {

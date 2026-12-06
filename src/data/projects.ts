@@ -47,6 +47,11 @@ export const dailyGames: ProjectLink[] = [
     icon: '/assets/canvas-icons/across-ico.svg',
   },
   {
+    title: 'Clusters',
+    href: '/games/daily-games/clusters/',
+    icon: '/assets/canvas-icons/clusters-ico.svg',
+  },
+  {
     title: 'Letters',
     href: '/games/daily-games/letters/',
     icon: '/assets/canvas-icons/letters-ico.svg',

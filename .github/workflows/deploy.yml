@@ -24,6 +24,7 @@ jobs:
         uses: withastro/action@v3
         env:
           PUBLIC_PINBALL_LEADERBOARD_URL: ${{ vars.PUBLIC_PINBALL_LEADERBOARD_URL }}
+          PUBLIC_DAILY_GAMES_URL: ${{ vars.PUBLIC_DAILY_GAMES_URL }}
         with:
           node-version: 24
 

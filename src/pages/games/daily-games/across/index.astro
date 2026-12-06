@@ -1,4 +1,5 @@
 ---
+import '../../../../styles/daily-game.css';
 import '../../../../styles/across.css';
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
 ---
@@ -12,32 +13,31 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
     <p>Solve today's 5×5 mini crossword puzzle.</p>
   </section>
 
-  <div id="across-app" class="across-shell">
-    <div id="across-toast" class="across-toast" role="status" aria-live="polite"></div>
+  <div id="across-app" class="daily-shell across-shell">
+    <div id="across-toast" class="daily-toast" role="status" aria-live="polite"></div>
 
-    <header class="across-toolbar">
-      <div class="across-meta">
+    <header class="daily-toolbar">
+      <div class="daily-meta">
         <span id="across-puzzle-meta">Loading…</span>
         <span id="across-timer" class="across-timer" aria-label="Elapsed time">0:00</span>
-        <span id="across-source-badge" class="across-badge" data-source="local">
+        <span id="across-source-badge" class="daily-badge" data-source="local">
           Local Daily
         </span>
       </div>
 
-      <div class="across-actions">
-        <button id="across-check-word-btn" class="across-btn" type="button">
-          Check Word
+      <div class="daily-actions">
+        <button
+          id="across-help-btn"
+          class="daily-btn daily-btn--icon"
+          type="button"
+          aria-label="How to play"
+        >
+          ?
         </button>
-        <button id="across-check-all-btn" class="across-btn" type="button">
-          Check All
-        </button>
-        <button id="across-reveal-btn" class="across-btn" type="button">
-          Reveal
-        </button>
-        <button id="across-mute-btn" class="across-btn" type="button" aria-pressed="true">
+        <button id="across-mute-btn" class="daily-btn" type="button" aria-pressed="true">
           Sound: On
         </button>
-        <button id="across-stats-btn" class="across-btn" type="button">
+        <button id="across-stats-btn" class="daily-btn" type="button">
           Stats
         </button>
       </div>
@@ -54,7 +54,7 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
       </button>
       <div class="across-clue-bar__body">
         <span id="across-active-clue-label" class="across-clue-bar__tag"></span>
-        <span id="across-active-clue-text" class="across-clue-bar__text"></span>
+        <span id="across-active-clue-text" class="across-clue-bar__text">Loading clues…</span>
       </div>
       <button
         id="across-next-clue"
@@ -76,9 +76,21 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
         >
         </div>
 
+        <div id="across-controls" class="daily-controls">
+          <button id="across-check-word-btn" class="daily-ctrl-btn" type="button">
+            Check Word
+          </button>
+          <button id="across-check-all-btn" class="daily-ctrl-btn" type="button">
+            Check All
+          </button>
+          <button id="across-reveal-btn" class="daily-ctrl-btn" type="button">
+            Reveal Square
+          </button>
+        </div>
+
         <div
           id="across-keyboard"
-          class="across-keyboard"
+          class="daily-keyboard"
           role="group"
           aria-label="On-screen keyboard"
         >
@@ -98,21 +110,67 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
     </div>
   </div>
 
+  <!-- How to Play Modal -->
+  <div
+    id="across-help-modal"
+    class="daily-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="across-help-title"
+    hidden
+  >
+    <div class="daily-modal__card">
+      <div class="daily-modal__header">
+        <h2 id="across-help-title" class="daily-modal__title">How to Play</h2>
+        <button
+          type="button"
+          class="daily-modal__close"
+          data-close-modal
+          aria-label="Close instructions"
+        >
+          ✕
+        </button>
+      </div>
+
+      <ul class="daily-help-list">
+        <li>Fill the <strong>5×5 grid</strong> using the Across and Down clues.</li>
+        <li>Tap the active square (or press <strong>Space</strong>) to switch between Across and Down.</li>
+        <li>Use <strong>Arrow keys</strong> to move around the grid and <strong>Tab</strong> to jump to the next clue.</li>
+        <li>Use <strong>Check Word</strong>, <strong>Check All</strong>, or <strong>Reveal Square</strong> anytime if you get stuck.</li>
+      </ul>
+
+      <div class="daily-help-swatches">
+        <span class="daily-swatch">
+          <span class="daily-swatch__dot" style="background: #4bf1ac;"></span>
+          Verified
+        </span>
+        <span class="daily-swatch">
+          <span class="daily-swatch__dot" style="background: #38e8ff;"></span>
+          Revealed
+        </span>
+        <span class="daily-swatch">
+          <span class="daily-swatch__dot" style="background: #ff5e7e;"></span>
+          Incorrect
+        </span>
+      </div>
+    </div>
+  </div>
+
   <!-- Stats Modal -->
   <div
     id="across-stats-modal"
-    class="across-modal"
+    class="daily-modal"
     role="dialog"
     aria-modal="true"
     aria-labelledby="across-stats-title"
     hidden
   >
-    <div class="across-modal__card">
-      <div class="across-modal__header">
-        <h2 id="across-stats-title" class="across-modal__title">Statistics</h2>
+    <div class="daily-modal__card">
+      <div class="daily-modal__header">
+        <h2 id="across-stats-title" class="daily-modal__title">Statistics</h2>
         <button
           type="button"
-          class="across-modal__close"
+          class="daily-modal__close"
           data-close-modal
           aria-label="Close statistics"
         >
@@ -120,33 +178,33 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
         </button>
       </div>
 
-      <p id="across-solve-banner" class="across-solve-banner" hidden></p>
+      <p id="across-solve-banner" class="daily-modal__banner" hidden></p>
 
-      <div class="across-stats-grid">
-        <div class="across-stat-box">
-          <span id="across-stat-solved" class="across-stat-val">0</span>
-          <span class="across-stat-lbl">Solved</span>
+      <div class="daily-stats-grid">
+        <div class="daily-stat-box">
+          <span id="across-stat-solved" class="daily-stat-val">0</span>
+          <span class="daily-stat-lbl">Solved</span>
         </div>
-        <div class="across-stat-box">
-          <span id="across-stat-streak" class="across-stat-val">0</span>
-          <span class="across-stat-lbl">Streak</span>
+        <div class="daily-stat-box">
+          <span id="across-stat-streak" class="daily-stat-val">0</span>
+          <span class="daily-stat-lbl">Streak</span>
         </div>
-        <div class="across-stat-box">
-          <span id="across-stat-best" class="across-stat-val">—</span>
-          <span class="across-stat-lbl">Best</span>
+        <div class="daily-stat-box">
+          <span id="across-stat-best" class="daily-stat-val">—</span>
+          <span class="daily-stat-lbl">Best</span>
         </div>
-        <div class="across-stat-box">
-          <span id="across-stat-avg" class="across-stat-val">—</span>
-          <span class="across-stat-lbl">Avg</span>
+        <div class="daily-stat-box">
+          <span id="across-stat-avg" class="daily-stat-val">—</span>
+          <span class="daily-stat-lbl">Avg</span>
         </div>
       </div>
 
-      <div class="across-modal__footer">
-        <div class="across-next-wrap">
-          <span class="across-next-label">Next Puzzle</span>
-          <span id="across-countdown" class="across-countdown">--:--:--</span>
+      <div class="daily-modal__footer">
+        <div class="daily-next-wrap">
+          <span class="daily-next-label">Next Puzzle</span>
+          <span id="across-countdown" class="daily-countdown">--:--:--</span>
         </div>
-        <button id="across-share-btn" type="button" class="across-share-btn" hidden>
+        <button id="across-share-btn" type="button" class="daily-share-btn" hidden>
           Share Results
         </button>
       </div>

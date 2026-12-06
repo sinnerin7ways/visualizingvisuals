@@ -2,13 +2,6 @@ import type { AcrossProgress, ClueEntry, Direction } from './types';
 
 export const GRID_SIZE = 5;
 
-export function getLocalDateString(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 export function getAcrossPuzzleNumber(dateStr: string): number {
   const [y, m, d] = dateStr.split('-').map(Number);
   const currentUtc = Date.UTC(y, (m || 1) - 1, d || 1);

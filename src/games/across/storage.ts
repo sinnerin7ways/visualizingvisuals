@@ -1,3 +1,4 @@
+import { isConsecutiveDay } from '../dailyShared';
 import type { AcrossPuzzleMeta, AcrossProgress, AcrossStore } from './types';
 
 const STORAGE_KEY = 'vv_across_v1';
@@ -18,15 +19,6 @@ function createDefaultStore(): AcrossStore {
       muted: false,
     },
   };
-}
-
-function isConsecutiveDay(prevDate: string, nextDate: string): boolean {
-  const [py, pm, pd] = prevDate.split('-').map(Number);
-  const [ny, nm, nd] = nextDate.split('-').map(Number);
-  return (
-    Date.UTC(ny, (nm || 1) - 1, nd || 1) - Date.UTC(py, (pm || 1) - 1, pd || 1) ===
-    86_400_000
-  );
 }
 
 export function loadStore(): AcrossStore {
@@ -110,12 +102,13 @@ export function recordSolve(
 ): void {
   if (store.stats.lastSolvedDate === date) return;
 
+  const safeSeconds = Math.max(1, elapsedSeconds);
   store.stats.solved += 1;
-  store.stats.totalSeconds += Math.max(1, elapsedSeconds);
+  store.stats.totalSeconds += safeSeconds;
   store.stats.bestSeconds =
     store.stats.bestSeconds === null
-      ? elapsedSeconds
-      : Math.min(store.stats.bestSeconds, elapsedSeconds);
+      ? safeSeconds
+      : Math.min(store.stats.bestSeconds, safeSeconds);
 
   const continued =
     store.stats.lastSolvedDate !== null &&

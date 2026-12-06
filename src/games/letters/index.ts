@@ -1,8 +1,17 @@
+import {
+  copyShareText,
+  createModalController,
+  createToastController,
+  formatCountdownToMidnight,
+  getLocalDateString,
+  isFocusedOnInteractiveControl,
+  setDailyHeaderMeta,
+  syncMuteButton,
+} from '../dailyShared';
 import { fetchDailyMeta, loadDictionary, validateGuess } from './api';
 import { LettersAudio } from './audio';
 import {
   buildShareText,
-  getLocalDateString,
   MAX_GUESSES,
   mergeKeyStates,
   validateHardMode,
@@ -27,24 +36,17 @@ const WIN_PRAISE = ['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Grea
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T | null =>
   document.getElementById(id) as T | null;
 
-function formatCountdownToMidnight(): string {
-  const now = new Date();
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const diffSec = Math.max(0, Math.floor((next.getTime() - now.getTime()) / 1000));
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(Math.floor(diffSec / 3600))}:${pad(Math.floor((diffSec % 3600) / 60))}:${pad(diffSec % 60)}`;
-}
-
 export async function mountLettersGame(): Promise<void> {
   const root = $('letters-app');
   const boardEl = $('letters-board');
   const keyboardEl = $('letters-keyboard');
   if (!root || !boardEl || !keyboardEl) return;
 
-  const toastEl = $('letters-toast');
+  const showToast = createToastController($('letters-toast'));
   const puzzleBadgeEl = $('letters-puzzle-meta');
   const sourceBadgeEl = $('letters-source-badge');
   const muteBtn = $('letters-mute-btn');
+  const helpModal = $('letters-help-modal');
   const statsModal = $('letters-stats-modal');
   const settingsModal = $('letters-settings-modal');
   const shareBtn = $('letters-share-btn');
@@ -53,6 +55,8 @@ export async function mountLettersGame(): Promise<void> {
   const hardModeToggle = $<HTMLInputElement>('letters-hard-mode');
   const contrastToggle = $<HTMLInputElement>('letters-high-contrast');
   const hardModeNote = $('letters-hard-mode-note');
+
+  const modals = createModalController([helpModal, statsModal, settingsModal]);
 
   const store: LettersStore = loadStore();
   const audio = new LettersAudio();
@@ -66,27 +70,10 @@ export async function mountLettersGame(): Promise<void> {
   let dictionary: Set<string> = new Set();
   let currentGuess = '';
   let isSubmitting = false;
-  let toastTimer: number | null = null;
 
   const rowEls: HTMLDivElement[] = [];
   const tileEls: HTMLDivElement[][] = [];
   const keyButtons = new Map<string, HTMLButtonElement>();
-
-  function showToast(message: string, durationMs = 1900): void {
-    if (!toastEl) return;
-    if (toastTimer !== null) {
-      window.clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-    toastEl.textContent = message;
-    toastEl.classList.add('is-visible');
-    if (durationMs > 0) {
-      toastTimer = window.setTimeout(() => {
-        toastEl.classList.remove('is-visible');
-        toastTimer = null;
-      }, durationMs);
-    }
-  }
 
   function applySettingsUI(): void {
     root?.classList.toggle('letters--high-contrast', store.settings.highContrast);
@@ -101,11 +88,7 @@ export async function mountLettersGame(): Promise<void> {
           : 'Any revealed hints must be used in subsequent guesses.';
       }
     }
-    if (muteBtn) {
-      const muted = audio.isMuted();
-      muteBtn.textContent = muted ? 'Sound: Off' : 'Sound: On';
-      muteBtn.setAttribute('aria-pressed', String(!muted));
-    }
+    syncMuteButton(muteBtn, audio.isMuted());
   }
 
   function buildBoardDOM(): void {
@@ -142,16 +125,16 @@ export async function mountLettersGame(): Promise<void> {
 
     for (const rowKeys of KEYBOARD_ROWS) {
       const rowDiv = document.createElement('div');
-      rowDiv.className = 'letters-kb-row';
+      rowDiv.className = 'daily-kb-row';
 
       for (const key of rowKeys) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'letters-key';
+        btn.className = 'daily-key';
         btn.dataset.key = key;
 
         if (key === 'enter' || key === 'backspace') {
-          btn.classList.add('letters-key--wide');
+          btn.classList.add('daily-key--wide');
           btn.textContent = key === 'enter' ? 'Enter' : '⌫';
           btn.setAttribute('aria-label', key === 'enter' ? 'Submit guess' : 'Delete letter');
         } else {
@@ -161,6 +144,7 @@ export async function mountLettersGame(): Promise<void> {
         }
 
         btn.addEventListener('click', () => {
+          btn.blur();
           audio.unlock();
           void handleKeyInput(key);
         });
@@ -347,21 +331,6 @@ export async function mountLettersGame(): Promise<void> {
     }
   }
 
-  function openModal(modal: HTMLElement | null): void {
-    if (!modal) return;
-    if (modal === statsModal) updateStatsModal();
-    if (modal === settingsModal) applySettingsUI();
-    modal.hidden = false;
-  }
-
-  function closeModal(modal: HTMLElement | null): void {
-    if (modal) modal.hidden = true;
-  }
-
-  const isAnyModalOpen = (): boolean =>
-    Boolean(statsModal && !statsModal.hidden) ||
-    Boolean(settingsModal && !settingsModal.hidden);
-
   async function submitCurrentGuess(): Promise<void> {
     if (!progress || progress.status !== 'playing' || isSubmitting) return;
 
@@ -422,12 +391,12 @@ export async function mountLettersGame(): Promise<void> {
         recordGameResult(store, progress.date, true, progress.rows.length);
         audio.playWin();
         showToast(WIN_PRAISE[Math.min(WIN_PRAISE.length - 1, progress.rows.length - 1)], 2400);
-        window.setTimeout(() => openModal(statsModal), 1100);
+        window.setTimeout(() => modals.openModal(statsModal, updateStatsModal), 1100);
       } else if (progress.status === 'lost') {
         recordGameResult(store, progress.date, false, progress.rows.length);
         audio.playLose();
         showToast(progress.solution ? progress.solution.toUpperCase() : 'Out of guesses', 3200);
-        window.setTimeout(() => openModal(statsModal), 1200);
+        window.setTimeout(() => modals.openModal(statsModal, updateStatsModal), 1200);
       }
     } catch (err) {
       audio.playInvalid();
@@ -464,8 +433,13 @@ export async function mountLettersGame(): Promise<void> {
   buildKeyboardDOM();
   applySettingsUI();
 
-  $('letters-stats-btn')?.addEventListener('click', () => openModal(statsModal));
-  $('letters-settings-btn')?.addEventListener('click', () => openModal(settingsModal));
+  $('letters-help-btn')?.addEventListener('click', () => modals.openModal(helpModal));
+  $('letters-stats-btn')?.addEventListener('click', () =>
+    modals.openModal(statsModal, updateStatsModal)
+  );
+  $('letters-settings-btn')?.addEventListener('click', () =>
+    modals.openModal(settingsModal, applySettingsUI)
+  );
   muteBtn?.addEventListener('click', () => {
     store.settings.muted = audio.toggleMute();
     saveStore(store);
@@ -489,39 +463,26 @@ export async function mountLettersGame(): Promise<void> {
     applySettingsUI();
   });
 
-  shareBtn?.addEventListener('click', async () => {
+  shareBtn?.addEventListener('click', () => {
     if (!progress) return;
-    try {
-      await navigator.clipboard.writeText(buildShareText(progress, store.settings.highContrast));
-      showToast('Copied results to clipboard');
-    } catch {
-      showToast('Could not access clipboard');
-    }
+    void copyShareText(buildShareText(progress, store.settings.highContrast), showToast);
   });
-
-  for (const modal of [statsModal, settingsModal]) {
-    if (!modal) continue;
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal(modal);
-    });
-    modal.querySelectorAll('[data-close-modal]').forEach((btn) => {
-      btn.addEventListener('click', () => closeModal(modal));
-    });
-  }
 
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Escape' && isAnyModalOpen()) {
-      closeModal(statsModal);
-      closeModal(settingsModal);
+    if (e.key === 'Escape' && modals.isAnyOpen()) {
+      modals.closeAll();
       return;
     }
-    if (isAnyModalOpen()) return;
+    if (modals.isAnyOpen()) return;
 
+    const lower = e.key.toLowerCase();
+    if (lower === 'enter' && isFocusedOnInteractiveControl(e.target, '.daily-key')) {
+      return;
+    }
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
-    const lower = e.key.toLowerCase();
     if (lower === 'enter' || lower === 'backspace' || /^[a-z]$/.test(lower)) {
       e.preventDefault();
       audio.unlock();
@@ -542,17 +503,9 @@ export async function mountLettersGame(): Promise<void> {
   progress = getOrCreateDailyProgress(store, meta);
   hydrateCompletedBoard();
   applySettingsUI();
-
-  if (puzzleBadgeEl) {
-    puzzleBadgeEl.textContent = `#${progress.puzzleNumber} · ${progress.date}`;
-  }
-  if (sourceBadgeEl) {
-    sourceBadgeEl.dataset.source = progress.source;
-    sourceBadgeEl.textContent =
-      progress.source === 'official' ? 'Official Daily' : 'Local Daily';
-  }
+  setDailyHeaderMeta(puzzleBadgeEl, sourceBadgeEl, progress.puzzleNumber, progress.date, progress.source);
 
   if (progress.status !== 'playing') {
-    window.setTimeout(() => openModal(statsModal), 450);
+    window.setTimeout(() => modals.openModal(statsModal, updateStatsModal), 450);
   }
 }
