@@ -44,7 +44,7 @@
 }
 
 .clusters-banner--tier-0 .clusters-banner__title {
-  color: #4bf1ac;
+  color: var(--accent-emerald);
 }
 
 .clusters-banner--tier-1 {
@@ -54,7 +54,7 @@
 }
 
 .clusters-banner--tier-1 .clusters-banner__title {
-  color: #f5b841;
+  color: var(--accent-gold);
 }
 
 .clusters-banner--tier-2 {
@@ -64,7 +64,7 @@
 }
 
 .clusters-banner--tier-2 .clusters-banner__title {
-  color: #38e8ff;
+  color: var(--accent-cyan);
 }
 
 .clusters-banner--tier-3 {
@@ -74,7 +74,7 @@
 }
 
 .clusters-banner--tier-3 .clusters-banner__title {
-  color: #c58aff;
+  color: var(--accent-purple);
 }
 
 .clusters-banner__title {
@@ -105,8 +105,8 @@
 }
 
 .clusters-card {
-  min-height: 76px;
-  padding: 0.45rem 0.35rem;
+  min-height: clamp(54px, calc(var(--vv-vh, 100dvh) * 0.092), 76px);
+  padding: 0.4rem 0.35rem;
   display: grid;
   place-items: center;
   text-align: center;

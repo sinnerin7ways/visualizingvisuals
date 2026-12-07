@@ -370,6 +370,14 @@ const zooWorkerUrl = import.meta.env.PUBLIC_ZOO_FEEDS_URL ?? '';
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .zoo-tour-progress--running::after {
+      animation: none;
+      transform: scaleX(1);
+      opacity: 0.4;
+    }
+  }
+
   .zoo-stage__footer {
     padding: var(--space-4);
     display: flex;

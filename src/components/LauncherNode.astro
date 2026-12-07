@@ -1,0 +1,159 @@
+---
+import type { SiteNode } from '../data/projects';
+
+interface Props {
+  node: SiteNode;
+  level?: number;
+  stagger?: number;
+}
+
+const { node, level = 0, stagger } = Astro.props;
+const isFolder = node.kind === 'folder' && Boolean(node.children?.length);
+const loadingMode = level === 0 ? 'eager' : 'lazy';
+const staggerStyle = typeof stagger === 'number' ? `--stagger: ${stagger}` : undefined;
+---
+
+{
+  isFolder ? (
+    <div
+      class:list={['launcher-folder', { 'launcher-folder--nested': level > 0 }]}
+      data-folder-id={node.id}
+      data-folder-level={String(level)}
+      style={staggerStyle}
+    >
+      <button
+        type="button"
+        class="project-link launcher-folder__trigger"
+        aria-expanded="false"
+        aria-controls={`folder-tray-${node.id}`}
+        data-folder-trigger={node.id}
+      >
+        <span class="launcher-icon-wrap">
+          <img
+            src={node.icon}
+            alt=""
+            width="130"
+            height="130"
+            loading={loadingMode}
+            decoding="async"
+          />
+          <span class="launcher-indicator" aria-hidden="true">
+            <svg
+              class="launcher-indicator__chevron"
+              viewBox="0 0 12 12"
+              width="10"
+              height="10"
+              fill="none"
+            >
+              <path
+                d="M4.25 2.5L7.75 6L4.25 9.5"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <svg
+              class="launcher-indicator__close"
+              viewBox="0 0 12 12"
+              width="10"
+              height="10"
+              fill="none"
+            >
+              <path
+                d="M3 3L9 9M9 3L3 9"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+        </span>
+        <span>{node.title}</span>
+      </button>
+
+      <div
+        class="launcher-folder__children"
+        id={`folder-tray-${node.id}`}
+        role="group"
+        aria-label={`${node.title} items`}
+        hidden
+      >
+        {node.children!.map((child, idx) => (
+          <Astro.self node={child} level={level + 1} stagger={idx} />
+        ))}
+      </div>
+    </div>
+  ) : level === 0 ? (
+    <div class="launcher-root-app">
+      <button
+        type="button"
+        class="project-link launcher-app__trigger"
+        data-app-trigger={node.id}
+        data-app-href={node.href}
+        data-app-title={node.title}
+        aria-expanded="false"
+      >
+        <span class="launcher-icon-wrap">
+          <img
+            src={node.icon}
+            alt=""
+            width="130"
+            height="130"
+            loading={loadingMode}
+            decoding="async"
+          />
+          <span
+            class="launcher-indicator launcher-indicator--app"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 12 12" width="10" height="10" fill="none">
+              <path
+                d="M3 3L9 9M9 3L3 9"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+        </span>
+        <span>{node.title}</span>
+      </button>
+    </div>
+  ) : (
+    <button
+      type="button"
+      class="project-link launcher-child-item launcher-app__trigger"
+      data-app-trigger={node.id}
+      data-app-href={node.href}
+      data-app-title={node.title}
+      aria-expanded="false"
+      style={staggerStyle}
+    >
+      <span class="launcher-icon-wrap">
+        <img
+          src={node.icon}
+          alt=""
+          width="130"
+          height="130"
+          loading={loadingMode}
+          decoding="async"
+        />
+        <span
+          class="launcher-indicator launcher-indicator--app"
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 12 12" width="10" height="10" fill="none">
+            <path
+              d="M3 3L9 9M9 3L3 9"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+          </svg>
+        </span>
+      </span>
+      <span>{node.title}</span>
+    </button>
+  )
+}

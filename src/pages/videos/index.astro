@@ -2,10 +2,6 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectIconGrid from '../../components/ProjectIconGrid.astro';
 import { videoPages } from '../../data/projects';
-
-const sortedVideoPages = [...videoPages].sort((a, b) =>
-  a.title.localeCompare(b.title)
-);
 ---
 
 <BaseLayout
@@ -17,5 +13,5 @@ const sortedVideoPages = [...videoPages].sort((a, b) =>
     <p>Channel videos and live camera feeds.</p>
   </section>
 
-  <ProjectIconGrid items={sortedVideoPages} />
+  <ProjectIconGrid items={videoPages} />
 </BaseLayout>

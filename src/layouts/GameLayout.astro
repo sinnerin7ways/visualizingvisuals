@@ -9,7 +9,6 @@ interface Props {
   description?: string;
   aspectRatio?: string;
   maxWidth?: string;
-  minHeight?: string;
   pixelated?: boolean;
   leaderboard?: boolean;
   leaderboardTitle?: string;
@@ -24,7 +23,6 @@ const {
   description = message,
   aspectRatio = '16 / 9',
   maxWidth = '540px',
-  minHeight = '420px',
   pixelated = false,
   leaderboard = false,
   leaderboardTitle = 'Top 10',
@@ -36,6 +34,9 @@ const hasHud = Astro.slots.has('hud');
 const hasActions = Astro.slots.has('actions');
 const hasExtra = Astro.slots.has('extra');
 const hasControls = hasHud || hasActions || hasExtra || leaderboard;
+
+const [aw, ah] = aspectRatio.split('/').map((n) => parseFloat(n.trim()));
+const aspectNumeric = aw > 0 && ah > 0 ? aw / ah : 16 / 9;
 ---
 
 <BaseLayout title={title} description={description}>
@@ -50,7 +51,7 @@ const hasControls = hasHud || hasActions || hasExtra || leaderboard;
       'game-shell',
       { 'sketch-workspace--with-controls': hasControls },
     ]}
-    style={`--game-aspect: ${aspectRatio}; --game-max-width: ${maxWidth}; --game-min-height: ${minHeight};`}
+    style={`--game-aspect: ${aspectRatio}; --game-ratio: ${aspectNumeric}; --game-max-width: ${maxWidth};`}
   >
     <div
       id="canvas-container"

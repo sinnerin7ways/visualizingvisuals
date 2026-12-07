@@ -3,10 +3,6 @@ import "../../../styles/daily-game.css";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { dailyGames } from "../../../data/projects";
 
-const sortedDailyGames = [...dailyGames].sort((a, b) =>
-    a.title.localeCompare(b.title),
-);
-
 const slugForHref = (href: string) =>
     href.replace(/^\/+|\/+$/g, "").split("/").pop() ?? "";
 ---
@@ -20,9 +16,9 @@ const slugForHref = (href: string) =>
         <p>Puzzled daily.</p>
     </section>
 
-    {sortedDailyGames.length > 0 ? (
+    {dailyGames.length > 0 ? (
         <div class="daily-hub-grid">
-            {sortedDailyGames.map((item) => (
+            {dailyGames.map((item) => (
                 <div class="daily-hub-card">
                     <a href={item.href} class="project-link">
                         <img

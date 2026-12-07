@@ -4,33 +4,38 @@
   --daily-max-width: 520px;
 
   --tile-correct-bg: rgba(75, 241, 172, 0.22);
-  --tile-correct-border: #4bf1ac;
-  --tile-correct-text: #4bf1ac;
+  --tile-correct-border: var(--accent-emerald);
+  --tile-correct-text: var(--accent-emerald);
   --tile-correct-glow: rgba(75, 241, 172, 0.14);
 
   --tile-present-bg: rgba(245, 184, 65, 0.2);
-  --tile-present-border: #f5b841;
-  --tile-present-text: #f5b841;
+  --tile-present-border: var(--accent-gold);
+  --tile-present-text: var(--accent-gold);
 
-  --tile-absent-bg: #181a20;
-  --tile-absent-border: #262a33;
+  --tile-absent-bg: var(--surface-2);
+  --tile-absent-border: var(--surface-hover);
   --tile-absent-text: rgba(207, 211, 220, 0.48);
 }
 
 .letters-shell.letters--high-contrast {
   --tile-correct-bg: rgba(56, 232, 255, 0.22);
-  --tile-correct-border: #38e8ff;
-  --tile-correct-text: #38e8ff;
+  --tile-correct-border: var(--accent-cyan);
+  --tile-correct-text: var(--accent-cyan);
   --tile-correct-glow: rgba(56, 232, 255, 0.18);
 
   --tile-present-bg: rgba(255, 94, 126, 0.22);
-  --tile-present-border: #ff5e7e;
-  --tile-present-text: #ff5e7e;
+  --tile-present-border: var(--accent-rose);
+  --tile-present-text: var(--accent-rose);
 }
 
 /* 6x5 Board */
 .letters-board {
-  width: min(100%, 340px);
+  --letters-chrome: 21.5rem;
+  width: min(
+    100%,
+    340px,
+    max(220px, calc((var(--vv-vh, 100dvh) - var(--letters-chrome)) * 5 / 6))
+  );
   display: grid;
   grid-template-rows: repeat(6, 1fr);
   gap: 0.45rem;
@@ -40,6 +45,10 @@
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-sm);
   touch-action: manipulation;
+}
+
+html.is-embedded .letters-board {
+  --letters-chrome: 17.5rem;
 }
 
 .letters-row {
@@ -56,7 +65,7 @@
   background: var(--surface-0);
   border: 2px solid var(--border-default);
   color: var(--text-primary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: clamp(1.35rem, 6vw, 1.85rem);
   font-weight: 800;
   line-height: 1;
@@ -137,7 +146,7 @@
 }
 
 .letters-dist-label {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   color: var(--text-muted);
 }
@@ -153,7 +162,7 @@
   padding: 0.14rem 0.45rem;
   background: var(--surface-3);
   color: var(--text-secondary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.76rem;
   font-weight: 700;
   text-align: right;

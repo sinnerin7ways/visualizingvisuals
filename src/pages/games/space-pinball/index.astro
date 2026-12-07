@@ -7,7 +7,6 @@ import GameLayout from '../../../layouts/GameLayout.astro';
   heading="Space Pinball"
   message="Hold anywhere (or Space) to launch. Tap left/right for flippers, top edge to nudge."
   aspectRatio="9 / 14"
-  minHeight="520px"
   leaderboard={true}
   leaderboardTitle="Top 10 Pilots"
 >
@@ -62,7 +61,7 @@ import GameLayout from '../../../layouts/GameLayout.astro';
     font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.1em;
-    color: #4bf1ac;
+    color: var(--accent-emerald);
   }
 
   :global(.pinball-launch-prompt__track) {
@@ -78,7 +77,7 @@ import GameLayout from '../../../layouts/GameLayout.astro';
     height: 100%;
     transform-origin: left center;
     transform: scaleX(0);
-    background: linear-gradient(90deg, #4bf1ac, #38e8ff, #ff5e7e);
+    background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan), var(--accent-rose));
   }
 </style>
 

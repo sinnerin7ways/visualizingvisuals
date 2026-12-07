@@ -1,20 +1,35 @@
 ---
 import Logo from "./Logo.astro";
+
+const isHome = Astro.url.pathname === "/";
 ---
 
 <header class="site-header">
     <span class="site-header__title">Visualizing Visuals</span>
 
     <div class="site-header__menu">
-        <button
-            type="button"
-            class="menu-btn"
-            id="menu-toggle"
-            aria-label="Collapse all open folders and apps"
-            title="Collapse all"
-        >
-            <Logo size={36} class="menu-logo" />
-        </button>
+        {
+            isHome ? (
+                <button
+                    type="button"
+                    class="menu-btn"
+                    id="menu-toggle"
+                    aria-label="Collapse all open folders and apps"
+                    title="Collapse all"
+                >
+                    <Logo size={36} class="menu-logo" />
+                </button>
+            ) : (
+                <a
+                    href="/"
+                    class="menu-btn"
+                    aria-label="Back to Home"
+                    title="Home"
+                >
+                    <Logo size={36} class="menu-logo" />
+                </a>
+            )
+        }
     </div>
 </header>
 
@@ -36,6 +51,7 @@ import Logo from "./Logo.astro";
         border: none;
         border-radius: var(--radius-md);
         cursor: pointer;
+        text-decoration: none;
         transition:
             transform var(--ease-fast),
             color var(--ease-fast),
@@ -55,6 +71,7 @@ import Logo from "./Logo.astro";
         .menu-btn:hover {
             transform: scale(1.06);
             color: var(--text-primary);
+            text-decoration: none;
         }
     }
 </style>
@@ -63,14 +80,7 @@ import Logo from "./Logo.astro";
     const resetBtn = document.getElementById("menu-toggle");
     if (resetBtn) {
         resetBtn.addEventListener("click", () => {
-            const hasLauncher = Boolean(
-                document.querySelector("[data-launcher-root]")
-            );
-            if (hasLauncher) {
-                window.dispatchEvent(new CustomEvent("vv:collapse-all"));
-            } else {
-                window.location.href = "/";
-            }
+            window.dispatchEvent(new CustomEvent("vv:collapse-all"));
         });
     }
 </script>

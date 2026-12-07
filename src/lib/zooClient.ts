@@ -568,8 +568,10 @@ export function initZooApp(root: HTMLElement): void {
       const loc = document.createElement('span');
       loc.className = 'zoo-card__loc';
       loc.textContent = feed.location;
-      const clock = getHabitatClock(feed.timezone);
-      meta.append(loc, createDayNightBadge(clock));
+      const clockSlot = document.createElement('span');
+      clockSlot.dataset.railClock = feed.id;
+      clockSlot.appendChild(createDayNightBadge(getHabitatClock(feed.timezone)));
+      meta.append(loc, clockSlot);
 
       body.append(name, meta);
       card.append(thumb, body);
@@ -590,17 +592,26 @@ export function initZooApp(root: HTMLElement): void {
   }
 
   function updateToggleStates(): void {
-    daylightBtn!.className = daylightOnly ? 'zoo-pill zoo-pill--active' : 'zoo-pill';
+    daylightBtn!.classList.toggle('zoo-pill--active', daylightOnly);
     daylightBtn!.setAttribute('aria-pressed', String(daylightOnly));
 
-    viewModeBtn!.className =
-      viewMode === 'wall' ? 'zoo-pill zoo-pill--active' : 'zoo-pill';
+    viewModeBtn!.classList.toggle('zoo-pill--active', viewMode === 'wall');
     viewModeBtn!.setAttribute('aria-pressed', String(viewMode === 'wall'));
     viewModeBtn!.textContent = viewMode === 'wall' ? 'Spotlight View' : '2×2 Wall';
 
-    tourBtn!.className = tourActive ? 'zoo-pill zoo-pill--active' : 'zoo-pill';
+    tourBtn!.classList.toggle('zoo-pill--active', tourActive);
     tourBtn!.setAttribute('aria-pressed', String(tourActive));
     tourBtn!.textContent = tourActive ? '❚❚ Stop Tour' : '▶ Safari Tour';
+  }
+
+  function refreshRailClocks(visible: ZooFeed[]): void {
+    const feedById = new Map(visible.map((f) => [f.id, f]));
+    railEl!.querySelectorAll<HTMLElement>('[data-rail-clock]').forEach((slot) => {
+      const feed = feedById.get(slot.dataset.railClock ?? '');
+      if (!feed) return;
+      slot.textContent = '';
+      slot.appendChild(createDayNightBadge(getHabitatClock(feed.timezone)));
+    });
   }
 
   function renderAll(): void {
@@ -789,7 +800,7 @@ export function initZooApp(root: HTMLElement): void {
     }
   });
 
-  // Update local habitat clocks every 30 seconds without reloading any active iframes
+  // Update local habitat clocks every 30 seconds without reloading iframes or rebuilding rail cards
   window.setInterval(() => {
     if (document.hidden) return;
     const visible = getFilteredFeeds();
@@ -801,7 +812,7 @@ export function initZooApp(root: HTMLElement): void {
     } else {
       renderWall(visible);
     }
-    renderRail(visible);
+    refreshRailClocks(visible);
   }, 30000);
 
   // Initial render + async live worker load

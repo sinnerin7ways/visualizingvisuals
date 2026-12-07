@@ -206,10 +206,16 @@ export function getFolderChildren(folderId: string): SiteNode[] {
   return findNodeById(siteTree, folderId)?.children ?? [];
 }
 
-// Derived flat exports for standalone folder hub pages
+export function getSortedFolderChildren(folderId: string): SiteNode[] {
+  return [...getFolderChildren(folderId)].sort((a, b) =>
+    a.title.localeCompare(b.title)
+  );
+}
+
+// Derived flat exports for standalone folder hub pages (pre-sorted alphabetically)
 export const homeLinks: SiteNode[] = siteTree;
-export const visualizations: SiteNode[] = getFolderChildren('code-visuals');
-export const piVisualizations: SiteNode[] = getFolderChildren('pi-visuals');
-export const games: SiteNode[] = getFolderChildren('games');
-export const dailyGames: SiteNode[] = getFolderChildren('daily-games');
-export const videoPages: SiteNode[] = getFolderChildren('videos');
+export const visualizations: SiteNode[] = getSortedFolderChildren('code-visuals');
+export const piVisualizations: SiteNode[] = getSortedFolderChildren('pi-visuals');
+export const games: SiteNode[] = getSortedFolderChildren('games');
+export const dailyGames: SiteNode[] = getSortedFolderChildren('daily-games');
+export const videoPages: SiteNode[] = getSortedFolderChildren('videos');

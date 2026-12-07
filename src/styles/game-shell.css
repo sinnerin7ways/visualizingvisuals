@@ -5,16 +5,20 @@ body.game-body-lock {
 }
 
 .game-shell #canvas-container {
+  --game-max-h: max(300px, calc(var(--vv-vh, 100dvh) - 13rem));
   position: relative;
   aspect-ratio: var(--game-aspect, 16 / 9);
-  width: min(100%, var(--game-max-width, 540px));
-  min-height: var(--game-min-height, 420px);
-  max-height: 82vh;
+  width: min(
+    100%,
+    var(--game-max-width, 540px),
+    calc(var(--game-max-h) * var(--game-ratio, 1.7778))
+  );
+  height: auto;
   overflow: hidden;
 }
 
 html.is-embedded .game-shell #canvas-container {
-  max-height: 680px;
+  --game-max-h: max(300px, calc(var(--vv-vh, 100dvh) - 9.5rem));
 }
 
 .game-shell #canvas-container.game-stage--fullscreen,
@@ -84,7 +88,7 @@ html.is-embedded .game-shell #canvas-container {
   background: rgba(11, 12, 15, 0.72);
   border: 1px solid rgba(75, 241, 172, 0.28);
   backdrop-filter: blur(6px);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
 }
 
 #canvas-container.game-stage--fullscreen .game-fs-hud {
@@ -94,13 +98,13 @@ html.is-embedded .game-shell #canvas-container {
 .game-fs-hud__primary {
   font-weight: 800;
   font-size: 0.96rem;
-  color: #4bf1ac;
+  color: var(--accent-emerald);
 }
 
 .game-fs-hud__meta {
   font-weight: 700;
   font-size: 0.82rem;
-  color: #cfd3dc;
+  color: var(--text-secondary);
 }
 
 .game-fs-btn {
@@ -111,16 +115,25 @@ html.is-embedded .game-shell #canvas-container {
   border-radius: 10px;
   border: 1px solid rgba(207, 211, 220, 0.24);
   background: rgba(11, 12, 15, 0.68);
-  color: #f2f3f5;
+  color: var(--text-primary);
   font-size: 1.05rem;
   line-height: 1;
   cursor: pointer;
   backdrop-filter: blur(6px);
 }
 
-.game-fs-btn:hover {
-  border-color: rgba(75, 241, 172, 0.6);
-  color: #4bf1ac;
+@media (pointer: coarse) {
+  .game-fs-btn {
+    min-width: var(--tap-target);
+    min-height: var(--tap-target);
+  }
+}
+
+@media (hover: hover) {
+  .game-fs-btn:hover {
+    border-color: rgba(75, 241, 172, 0.6);
+    color: var(--accent-emerald);
+  }
 }
 
 /* Generic Edge Flash Feedback */
@@ -130,7 +143,7 @@ html.is-embedded .game-shell #canvas-container {
   left: 0;
   right: 0;
   height: 6px;
-  background: linear-gradient(90deg, transparent, #38e8ff, #4bf1ac, transparent);
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--accent-emerald), transparent);
   opacity: 0;
 }
 
@@ -251,36 +264,36 @@ html.is-embedded .game-shell #canvas-container {
 
 .game-lb__rank {
   color: var(--text-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.78rem;
 }
 
 .game-lb__tag {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--text-primary);
 }
 
 .game-lb__score {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 .game-lb__row--top1 .game-lb__rank,
 .game-lb__row--top1 .game-lb__score {
-  color: #4bf1ac;
+  color: var(--accent-emerald);
 }
 
 .game-lb__row--top2 .game-lb__rank,
 .game-lb__row--top2 .game-lb__score {
-  color: #38e8ff;
+  color: var(--accent-cyan);
 }
 
 .game-lb__row--top3 .game-lb__rank,
 .game-lb__row--top3 .game-lb__score {
-  color: #c58aff;
+  color: var(--accent-purple);
 }
 
 .game-lb__row--highlight {
@@ -309,6 +322,11 @@ html.is-embedded .game-shell #canvas-container {
   backdrop-filter: blur(6px);
 }
 
+html.is-embedded .game-modal {
+  align-items: start;
+  padding-top: 3.5rem;
+}
+
 .game-modal[hidden] {
   display: none;
 }
@@ -328,7 +346,7 @@ html.is-embedded .game-shell #canvas-container {
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
-  color: #ff5e7e;
+  color: var(--accent-rose);
 }
 
 .game-modal__score {
@@ -390,7 +408,7 @@ html.is-embedded .game-shell #canvas-container {
 }
 
 .game-slot__char {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 1.55rem;
   font-weight: 800;
   line-height: 1.3;
@@ -408,7 +426,7 @@ html.is-embedded .game-shell #canvas-container {
   margin: 0.35rem 0 0;
   min-height: 1.1rem;
   font-size: 0.8rem;
-  color: #ff5e7e;
+  color: var(--accent-rose);
 }
 
 .game-modal__actions {
@@ -421,7 +439,7 @@ html.is-embedded .game-shell #canvas-container {
 .game-btn-primary {
   background: rgba(75, 241, 172, 0.16);
   border-color: rgba(75, 241, 172, 0.55);
-  color: #4bf1ac;
+  color: var(--accent-emerald);
 }
 
 @keyframes game-edge-pulse {

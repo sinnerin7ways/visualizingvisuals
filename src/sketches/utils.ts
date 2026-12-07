@@ -111,6 +111,9 @@ export function createSketchCanvas(
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
+  if (width > 0 && height > 0) {
+    canvas.style.setProperty('--canvas-ratio', String(width / height));
+  }
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
@@ -127,6 +130,9 @@ export function createSketchCanvas(
   const resize = (nextWidth: number, nextHeight: number): void => {
     canvas.width = nextWidth;
     canvas.height = nextHeight;
+    if (nextWidth > 0 && nextHeight > 0) {
+      canvas.style.setProperty('--canvas-ratio', String(nextWidth / nextHeight));
+    }
     if (options.pixelated) {
       ctx.imageSmoothingEnabled = false;
     }
@@ -176,7 +182,10 @@ export function createAnimationLoop(
   const minInterval = options.fps ? 1000 / options.fps : 0;
 
   const tick = (now: number): void => {
-    if (!running) return;
+    if (!running || document.hidden) {
+      rafId = null;
+      return;
+    }
     rafId = window.requestAnimationFrame(tick);
 
     if (minInterval > 0 && lastTick !== 0 && now - lastTick < minInterval) {
@@ -187,15 +196,32 @@ export function createAnimationLoop(
     onFrame(frameCount, now);
   };
 
+  const onVisibilityChange = (): void => {
+    if (!running) return;
+    if (document.hidden) {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    } else if (rafId === null) {
+      lastTick = 0;
+      rafId = window.requestAnimationFrame(tick);
+    }
+  };
+
   return {
     start() {
       if (running) return;
       running = true;
       lastTick = 0;
-      rafId = window.requestAnimationFrame(tick);
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      if (!document.hidden) {
+        rafId = window.requestAnimationFrame(tick);
+      }
     },
     stop() {
       running = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
         rafId = null;

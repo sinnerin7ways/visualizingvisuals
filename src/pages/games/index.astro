@@ -2,8 +2,6 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectIconGrid from '../../components/ProjectIconGrid.astro';
 import { games } from '../../data/projects';
-
-const sortedGames = [...games].sort((a, b) => a.title.localeCompare(b.title));
 ---
 
 <BaseLayout title="Visuals: Games">
@@ -12,5 +10,5 @@ const sortedGames = [...games].sort((a, b) => a.title.localeCompare(b.title));
     <p>Interactive browser games built in code.</p>
   </section>
 
-  <ProjectIconGrid items={sortedGames} />
+  <ProjectIconGrid items={games} />
 </BaseLayout>

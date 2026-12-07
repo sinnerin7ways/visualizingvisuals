@@ -22,15 +22,17 @@ const {
     <title>{title}</title>
     <meta name="description" content={description} />
 
-    <!-- Prevent header flash when opened inline inside the Home launcher -->
+    <!-- Prevent header flash and apply real viewport height in Theater Mode -->
     <script is:inline>
       (function () {
         try {
-          if (
-            window.self !== window.top ||
-            new URLSearchParams(window.location.search).has('embed')
-          ) {
+          var params = new URLSearchParams(window.location.search);
+          if (window.self !== window.top || params.has('embed')) {
             document.documentElement.classList.add('is-embedded');
+            var vh = parseInt(params.get('vh') || '', 10);
+            if (vh >= 320 && vh <= 4000) {
+              document.documentElement.style.setProperty('--vv-vh', vh + 'px');
+            }
           }
         } catch (e) {}
       })();
@@ -58,6 +60,7 @@ const {
   </head>
   <body>
     <Header />
+    <slot name="theater" />
     <main>
       <slot />
     </main>
@@ -91,8 +94,29 @@ const {
           if (mainEl) ro.observe(mainEl);
         }
 
+        window.addEventListener('message', function (event) {
+          if (event.origin !== window.location.origin) return;
+          var data = event.data;
+          if (
+            data &&
+            data.type === 'vv-viewport' &&
+            typeof data.height === 'number' &&
+            data.height >= 320 &&
+            data.height <= 4000
+          ) {
+            document.documentElement.style.setProperty(
+              '--vv-vh',
+              Math.round(data.height) + 'px'
+            );
+            window.requestAnimationFrame(reportHeight);
+          }
+        });
+
         window.addEventListener('load', reportHeight);
         window.addEventListener('resize', reportHeight);
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(reportHeight);
+        }
         reportHeight();
       })();
     </script>

@@ -79,11 +79,13 @@ import SketchLayout from "../../../layouts/SketchLayout.astro";
 
     :global(#canvas-container[data-aspect="9:16"]),
     :global(#canvas-container[data-aspect="9:16"] canvas) {
+        --canvas-max-w: 320px;
         max-width: 320px;
     }
 
     :global(#canvas-container[data-aspect="16:9"]),
     :global(#canvas-container[data-aspect="16:9"] canvas) {
+        --canvas-max-w: 720px;
         max-width: 720px;
     }
 </style>

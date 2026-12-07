@@ -15,11 +15,11 @@ const pdfHref = '/assets/docs/--RESUME--.pdf';
 const skillGroups: SkillGroup[] = [
   {
     label: 'Web & Code',
-    items: 'TypeScript, JavaScript, HTML5, CSS3, Astro, Vite, p5.js, Git, GitHub Actions.',
+    items: 'TypeScript, JavaScript, HTML5 Canvas 2D, Three.js, CSS3, Astro, Vite, Cloudflare Workers, Git, GitHub Actions.',
   },
   {
     label: 'Creative & Digital',
-    items: 'Generative & Interactive Visuals, Responsive UI Design, Photography, eCommerce, AI Design Workflows.',
+    items: 'Generative & Interactive Visuals, Browser Games, Responsive UI Design, Photography, eCommerce, AI Design Workflows.',
   },
   {
     label: 'Operations',
@@ -32,7 +32,7 @@ const experience: ExperienceItem[] = [
     role: 'Independent, Visualizing Visuals',
     dates: '2022 – Present',
     summary:
-      'Designed, coded, and deployed visualizingvisuals.com with Astro, TypeScript, Vite, and automated GitHub Actions. Built a growing collection of interactive p5.js visualizations with mobile-first layouts, live parameter controls, and PNG exports, alongside original paintings, video work, and a digital storefront.',
+      'Designed, coded, and deployed visualizingvisuals.com with Astro, TypeScript, Vite, Cloudflare Workers, and automated GitHub Actions. Built interactive HTML5 Canvas 2D visualizations, Three.js and daily browser games, live wildlife feeds, and a custom inline-expanding home launcher alongside original paintings and video work.',
   },
   {
     role: 'Delivery Driver, DoorDash',
@@ -96,9 +96,10 @@ const experience: ExperienceItem[] = [
         {
           experience.map((job) => (
             <div class="resume-role">
-              <p class="resume-subhead">
-                {job.role} — {job.dates}
-              </p>
+              <div class="resume-role__head">
+                <p class="resume-subhead">{job.role}</p>
+                <span class="resume-dates">{job.dates}</span>
+              </div>
               <p>{job.summary}</p>
             </div>
           ))
@@ -155,13 +156,14 @@ const experience: ExperienceItem[] = [
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    text-align: center;
+    text-align: left;
   }
 
   .resume-header {
     padding: var(--space-4) 0;
     border-top: 1px solid var(--border-default);
     border-bottom: 1px solid var(--border-default);
+    text-align: center;
   }
 
   .resume-name {
@@ -190,13 +192,14 @@ const experience: ExperienceItem[] = [
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-primary);
+    padding-bottom: var(--space-1);
+    border-bottom: 1px solid var(--border-subtle);
     margin-bottom: var(--space-1);
   }
 
   .resume-section p {
     color: var(--text-secondary);
-    max-width: 62ch;
-    margin-inline: auto;
+    max-width: 66ch;
   }
 
   .resume-skills {
@@ -205,8 +208,7 @@ const experience: ExperienceItem[] = [
     flex-direction: column;
     gap: var(--space-2);
     color: var(--text-secondary);
-    max-width: 62ch;
-    margin-inline: auto;
+    max-width: 66ch;
   }
 
   .resume-skills strong {
@@ -226,11 +228,26 @@ const experience: ExperienceItem[] = [
     gap: var(--space-1);
   }
 
+  .resume-role__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .resume-dates {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
   .resume-section .resume-subhead {
     color: var(--text-primary);
-    font-style: italic;
-    letter-spacing: 0.03em;
-    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    font-size: 0.96rem;
   }
 
   .resume-footer {

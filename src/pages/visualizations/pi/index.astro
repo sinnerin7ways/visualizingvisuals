@@ -2,10 +2,6 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import ProjectIconGrid from '../../../components/ProjectIconGrid.astro';
 import { piVisualizations } from '../../../data/projects';
-
-const sortedPiVisualizations = [...piVisualizations].sort((a, b) =>
-  a.title.localeCompare(b.title)
-);
 ---
 
 <BaseLayout
@@ -18,8 +14,8 @@ const sortedPiVisualizations = [...piVisualizations].sort((a, b) =>
   </section>
 
   {
-    sortedPiVisualizations.length > 0 ? (
-      <ProjectIconGrid items={sortedPiVisualizations} />
+    piVisualizations.length > 0 ? (
+      <ProjectIconGrid items={piVisualizations} />
     ) : (
       <p class="page-intro">First Pi visualizations coming soon.</p>
     )
