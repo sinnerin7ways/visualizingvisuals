@@ -1,0 +1,93 @@
+---
+import SketchLayout from '../../../layouts/SketchLayout.astro';
+---
+
+<SketchLayout
+  title="Visuals: 4D Projection"
+  heading="4D Projection"
+  message="4D hypercube — 8 cubic cells meeting at right angles."
+  description="Interactive 4D object projector: rotate a tesseract, 5-cell, 16-cell, 24-cell, and Clifford torus across 3D and 4D planes."
+  pixelated={false}
+  interactive={true}
+>
+  <Fragment slot="controls">
+    <div class="pi-stats">
+      <div class="pi-stat">
+        <span class="pi-stat__label">Vertices</span>
+        <span id="statVertices" class="pi-stat__value">16</span>
+      </div>
+      <div class="pi-stat">
+        <span class="pi-stat__label">Edges</span>
+        <span id="statEdges" class="pi-stat__value">32</span>
+      </div>
+    </div>
+
+    <div class="controls-actions">
+      <button id="dragModeBtn" class="btn" type="button" aria-pressed="true">
+        Mode: 4D Spin
+      </button>
+      <button id="togglePlayBtn" class="btn" type="button">Pause</button>
+      <button id="resetViewBtn" class="btn" type="button">Reset</button>
+      <button id="savePNG" class="btn" type="button">Save PNG</button>
+    </div>
+
+    <div class="control-group">
+      <label for="shapeSelect" class="control-label">4D Object:</label>
+      <select id="shapeSelect">
+        <option value="tesseract" selected>Tesseract (8-Cell)</option>
+        <option value="pentachoron">Pentachoron (5-Cell)</option>
+        <option value="cell16">16-Cell (Orthoplex)</option>
+        <option value="cell24">24-Cell</option>
+        <option value="clifford-torus">Clifford Torus</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="motionSelect" class="control-label">Auto-Spin Plane:</label>
+      <select id="motionSelect">
+        <option value="inside-out" selected>Inside-Out (XW)</option>
+        <option value="double">Double Spin (XY + ZW)</option>
+        <option value="tumble">Slow 4D Tumble</option>
+        <option value="manual">Manual Only</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="d4Slider" class="control-label">
+        4D Perspective: <span id="d4Value" class="control-value">2.5</span>
+      </label>
+      <input type="range" id="d4Slider" min="18" max="50" value="25" />
+      <div class="spectrum-poles" aria-hidden="true">
+        <span>Deep</span>
+        <span>Flat</span>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label for="speedSlider" class="control-label">
+        Spin Speed: <span id="speedValue" class="control-value">1.0&times;</span>
+      </label>
+      <input type="range" id="speedSlider" min="2" max="25" value="10" />
+    </div>
+
+    <div class="controls-actions">
+      <label for="wColorCheck">
+        <input type="checkbox" id="wColorCheck" checked />
+        <span>W-Color</span>
+      </label>
+      <label for="verticesCheck">
+        <input type="checkbox" id="verticesCheck" checked />
+        <span>Vertices</span>
+      </label>
+      <label for="axesCheck">
+        <input type="checkbox" id="axesCheck" checked />
+        <span>4D Axes</span>
+      </label>
+    </div>
+  </Fragment>
+</SketchLayout>
+
+<script>
+  import { mountProjection4D } from '../../../sketches/projection4d';
+  mountProjection4D('canvas-container');
+</script>

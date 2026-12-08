@@ -19,6 +19,13 @@ export const siteTree: SiteNode[] = [
     kind: 'folder',
     children: [
       {
+        id: '4d-projection',
+        title: '4D Projection',
+        href: '/visualizations/4d-projection/',
+        icon: '/assets/icons/apps/4d-projection.png',
+        kind: 'app',
+      },
+      {
         id: 'bug-walk',
         title: 'Bug Walk',
         href: '/visualizations/bug-walk/',
