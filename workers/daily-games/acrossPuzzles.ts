@@ -1,4 +1,5 @@
-import { ACROSS_PUZZLES, type AcrossPuzzleDef } from '../../src/games/across/puzzleBank';
+import { generateAcrossPuzzleForDate } from '../../src/games/across/generator';
+import type { AcrossPuzzleDef } from '../../src/games/across/types';
 
 export type WorkerAcrossPuzzle = AcrossPuzzleDef;
 
@@ -11,27 +12,8 @@ export interface WorkerClueEntry {
   length: number;
 }
 
-const PUZZLES: readonly WorkerAcrossPuzzle[] = ACROSS_PUZZLES;
-
-function hashSeed(seed: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function mulberryNext(state: number): number {
-  let s = (state + 0x6d2b79f5) >>> 0;
-  let t = Math.imul(s ^ (s >>> 15), 1 | s);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-
 export function getAcrossPuzzleForDate(dateStr: string): WorkerAcrossPuzzle {
-  const idx = Math.floor(mulberryNext(hashSeed(`vv-across:${dateStr}`)) * PUZZLES.length);
-  return PUZZLES[idx];
+  return generateAcrossPuzzleForDate(dateStr);
 }
 
 export function getAcrossPuzzleNumber(dateStr: string): number {
@@ -74,7 +56,7 @@ export function buildWorkerAcrossMeta(puzzle: WorkerAcrossPuzzle, dateStr: strin
         across.push({
           number: clueNum,
           direction: 'across',
-          clue: puzzle.acrossClues[word] ?? 'Five-letter word',
+          clue: puzzle.acrossClues[word] ?? `${word.length}-letter word`,
           row: r,
           col: c,
           length: word.length,
@@ -91,7 +73,7 @@ export function buildWorkerAcrossMeta(puzzle: WorkerAcrossPuzzle, dateStr: strin
         down.push({
           number: clueNum,
           direction: 'down',
-          clue: puzzle.downClues[word] ?? 'Five-letter word',
+          clue: puzzle.downClues[word] ?? `${word.length}-letter word`,
           row: r,
           col: c,
           length: word.length,

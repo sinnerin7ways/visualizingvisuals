@@ -1,19 +1,18 @@
-import { createPrng, hashStringToUint32 } from '../../sketches/prng';
 import { computeCellNumbers, getAcrossPuzzleNumber, isPlayable, toIndex } from './engine';
-import { ACROSS_PUZZLES, type AcrossPuzzleDef } from './puzzleBank';
+import { generateAcrossPuzzleForDate } from './generator';
 import type {
   AcrossCheckResult,
+  AcrossPuzzleDef,
   AcrossPuzzleMeta,
   AcrossRevealResult,
   ClueEntry,
   PuzzleSource,
 } from './types';
 
-export { ACROSS_PUZZLES, type AcrossPuzzleDef };
+export type { AcrossPuzzleDef };
 
 export function selectPuzzleForDate(dateStr: string): AcrossPuzzleDef {
-  const prng = createPrng(hashStringToUint32(`vv-across:${dateStr}`));
-  return prng.pick(ACROSS_PUZZLES);
+  return generateAcrossPuzzleForDate(dateStr);
 }
 
 export function buildPuzzleMeta(
@@ -49,7 +48,7 @@ export function buildPuzzleMeta(
         across.push({
           number: num,
           direction: 'across',
-          clue: puzzle.acrossClues[word] ?? 'Five-letter word',
+          clue: puzzle.acrossClues[word] ?? `${word.length}-letter word`,
           row: r,
           col: c,
           length: word.length,
@@ -66,7 +65,7 @@ export function buildPuzzleMeta(
         down.push({
           number: num,
           direction: 'down',
-          clue: puzzle.downClues[word] ?? 'Five-letter word',
+          clue: puzzle.downClues[word] ?? `${word.length}-letter word`,
           row: r,
           col: c,
           length: word.length,

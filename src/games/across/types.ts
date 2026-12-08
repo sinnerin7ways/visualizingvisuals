@@ -2,6 +2,14 @@ export type Direction = 'across' | 'down';
 export type PuzzleSource = 'official' | 'local';
 export type AcrossStatus = 'playing' | 'solved';
 
+export interface AcrossPuzzleDef {
+  id: string;
+  /** 5x5 solution rows using A-Z for letters and '#' for blocked squares. */
+  grid: readonly string[];
+  acrossClues: Record<string, string>;
+  downClues: Record<string, string>;
+}
+
 export interface ClueEntry {
   number: number;
   direction: Direction;
