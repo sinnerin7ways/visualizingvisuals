@@ -327,7 +327,10 @@ export default {
       );
     }
 
-    if (url.pathname === '/letters/guess' && request.method === 'POST') {
+    if (
+      (url.pathname === '/letters/guess' || url.pathname === '/letters/guess-unlisted') &&
+      request.method === 'POST'
+    ) {
       let payload: { date?: unknown; guess?: unknown; attempt?: unknown };
       try {
         payload = (await request.json()) as { date?: unknown; guess?: unknown; attempt?: unknown };
@@ -351,6 +354,29 @@ export default {
 
       const puzzle = await fetchOfficialWordle(date);
       if (!puzzle) return jsonResponse({ error: 'Daily puzzle unavailable.' }, 502, origin);
+
+      if (url.pathname === '/letters/guess-unlisted') {
+        if (guess !== puzzle.solution) {
+          return jsonResponse({ valid: false }, 200, origin);
+        }
+
+        const states = evaluateGuess(guess, puzzle.solution);
+        return jsonResponse(
+          {
+            valid: true,
+            result: {
+              date: puzzle.date,
+              puzzleNumber: puzzle.puzzleNumber,
+              guess,
+              states,
+              won: true,
+              solution: puzzle.solution,
+            },
+          },
+          200,
+          origin
+        );
+      }
 
       const states = evaluateGuess(guess, puzzle.solution);
       const won = states.every((s) => s === 'correct');

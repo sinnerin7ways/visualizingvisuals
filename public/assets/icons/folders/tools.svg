@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <g transform="rotate(45 128 128)">
+    <!-- Claw hammer head -->
+    <path
+      d="M78 60H148C170 60 186 72 194 94C180 86 164 85 150 96C146 99 142 102 136 102H78C73.6 102 70 98.4 70 94V68C70 63.6 73.6 60 78 60Z"
+      stroke="#F2F3F5"
+      stroke-width="18"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <!-- Striking face cap detail -->
+    <path
+      d="M98 60V102"
+      stroke="#F2F3F5"
+      stroke-width="14"
+      stroke-linecap="round"
+    />
+    <!-- Handle -->
+    <path
+      d="M112 102V198C112 206.8 119.2 214 128 214C136.8 214 144 206.8 144 198V102"
+      stroke="#F2F3F5"
+      stroke-width="18"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>

@@ -8,7 +8,8 @@ interface Props {
 }
 
 const { node, level = 0, stagger } = Astro.props;
-const isFolder = node.kind === 'folder' && Boolean(node.children?.length);
+const isFolder = node.kind === 'folder';
+const folderChildren = node.children ?? [];
 const loadingMode = level === 0 ? 'eager' : 'lazy';
 const staggerStyle = typeof stagger === 'number' ? `--stagger: ${stagger}` : undefined;
 ---
@@ -79,9 +80,13 @@ const staggerStyle = typeof stagger === 'number' ? `--stagger: ${stagger}` : und
         aria-label={`${node.title} items`}
         hidden
       >
-        {node.children!.map((child, idx) => (
-          <Astro.self node={child} level={level + 1} stagger={idx} />
-        ))}
+        {folderChildren.length > 0 ? (
+          folderChildren.map((child, idx) => (
+            <Astro.self node={child} level={level + 1} stagger={idx} />
+          ))
+        ) : (
+          <span class="launcher-folder__empty">Coming soon</span>
+        )}
       </div>
     </div>
   ) : level === 0 ? (

@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectIconGrid from '../../components/ProjectIconGrid.astro';
+import { tools } from '../../data/projects';
+---
+
+<BaseLayout
+  title="Visuals: Tools"
+  description="Interactive browser utilities and tools on Visualizing Visuals."
+>
+  <h1 class="page-title">Tools</h1>
+  <section class="page-intro">
+    <p>Browser utilities and interactive tools.</p>
+  </section>
+
+  {
+    tools.length > 0 ? (
+      <ProjectIconGrid items={tools} />
+    ) : (
+      <p class="page-intro">Tools coming soon.</p>
+    )
+  }
+</BaseLayout>

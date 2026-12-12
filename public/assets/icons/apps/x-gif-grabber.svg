@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Rounded frame -->
+  <rect
+    x="30"
+    y="54"
+    width="196"
+    height="148"
+    rx="26"
+    stroke="#F2F3F5"
+    stroke-width="18"
+  />
+  <!-- G -->
+  <path
+    d="M104 111C99.5 104 92 100 83 100C68 100 58 111.5 58 128C58 144.5 68 156 83.5 156C96.5 156 105 147.5 106 135H84"
+    stroke="#F2F3F5"
+    stroke-width="15"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- I -->
+  <path
+    d="M132 100V156"
+    stroke="#F2F3F5"
+    stroke-width="15"
+    stroke-linecap="round"
+  />
+  <!-- F -->
+  <path
+    d="M196 100H160V156M160 128H188"
+    stroke="#F2F3F5"
+    stroke-width="15"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

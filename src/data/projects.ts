@@ -167,6 +167,22 @@ export const siteTree: SiteNode[] = [
     ],
   },
   {
+    id: 'tools',
+    title: 'Tools',
+    href: '/tools/',
+    icon: '/assets/icons/folders/tools.svg',
+    kind: 'folder',
+    children: [
+      {
+        id: 'x-gif-grabber',
+        title: 'X GIF Grabber',
+        href: '/tools/x-gif-grabber/',
+        icon: '/assets/icons/apps/x-gif-grabber.svg',
+        kind: 'app',
+      },
+    ],
+  },
+  {
     id: 'videos',
     title: 'Videos',
     href: '/videos/',
@@ -225,4 +241,5 @@ export const visualizations: SiteNode[] = getSortedFolderChildren('code-visuals'
 export const piVisualizations: SiteNode[] = getSortedFolderChildren('pi-visuals');
 export const games: SiteNode[] = getSortedFolderChildren('games');
 export const dailyGames: SiteNode[] = getSortedFolderChildren('daily-games');
+export const tools: SiteNode[] = getSortedFolderChildren('tools');
 export const videoPages: SiteNode[] = getSortedFolderChildren('videos');

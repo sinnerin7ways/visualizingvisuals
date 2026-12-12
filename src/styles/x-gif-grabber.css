@@ -1,0 +1,229 @@
+.xgif-shell {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.xgif-form {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.xgif-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--surface-1);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  transition: border-color var(--ease-fast), box-shadow var(--ease-fast);
+}
+
+.xgif-input::placeholder {
+  color: var(--text-muted);
+}
+
+.xgif-input:focus {
+  outline: none;
+  border-color: rgba(242, 243, 245, 0.65);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.xgif-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--btn-border);
+  background-color: var(--btn-bg);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--ease-fast),
+    border-color var(--ease-fast),
+    opacity var(--ease-fast);
+}
+
+.xgif-btn--primary {
+  background-color: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--surface-0);
+}
+
+.xgif-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .xgif-btn:not(:disabled):hover {
+    background-color: var(--btn-bg-hover);
+    border-color: var(--border-strong);
+  }
+
+  .xgif-btn--primary:not(:disabled):hover {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: var(--surface-0);
+  }
+}
+
+.xgif-status {
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.xgif-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-2);
+  overflow: hidden;
+}
+
+.xgif-progress__fill {
+  height: 100%;
+  width: 0%;
+  background-color: var(--text-primary);
+  transition: width 120ms linear;
+}
+
+.xgif-error {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 94, 126, 0.35);
+  background-color: rgba(255, 94, 126, 0.08);
+  color: #ffb3c1;
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.xgif-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-1);
+}
+
+.xgif-result[hidden] {
+  display: none;
+}
+
+.xgif-picker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.xgif-picker[hidden] {
+  display: none;
+}
+
+.xgif-pill {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background-color: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.xgif-pill[aria-pressed='true'] {
+  background-color: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--surface-0);
+}
+
+.xgif-stage {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-0);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  padding: var(--space-2);
+}
+
+.xgif-preview {
+  display: block;
+  max-width: 100%;
+  max-height: min(52vh, 420px);
+  width: auto;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.xgif-meta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.xgif-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.xgif-toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translate(-50%, 10px);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background-color: var(--text-primary);
+  color: var(--surface-0);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ease-fast), transform var(--ease-fast);
+  z-index: 40;
+}
+
+.xgif-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (max-width: 480px) {
+  .xgif-form {
+    flex-direction: column;
+  }
+
+  .xgif-btn {
+    width: 100%;
+  }
+}

@@ -9,7 +9,7 @@ import {
   setDailyHeaderMeta,
   syncMuteButton,
 } from '../dailyShared';
-import { fetchDailyMeta, loadDictionary, validateGuess } from './api';
+import { fetchDailyMeta, loadDictionary, validateGuess, validateUnlistedGuess } from './api';
 import { LettersAudio } from './audio';
 import {
   buildShareText,
@@ -209,14 +209,9 @@ export async function mountLettersGame(): Promise<void> {
       return;
     }
 
-    if (dictionary.size > 0 && !dictionary.has(currentGuess)) {
-      audio.playInvalid();
-      shakeRow(rowIndex);
-      showToast('Not in word list');
-      return;
-    }
+    const inDictionary = dictionary.size === 0 || dictionary.has(currentGuess);
 
-    if (progress.hardMode) {
+    if (inDictionary && progress.hardMode) {
       const hardErr = validateHardMode(currentGuess, progress.rows);
       if (hardErr) {
         audio.playInvalid();
@@ -230,12 +225,20 @@ export async function mountLettersGame(): Promise<void> {
     const guessToSend = currentGuess;
 
     try {
-      const result = await validateGuess(
-        progress.date,
-        guessToSend,
-        rowIndex + 1,
-        progress.source
-      );
+      const result = inDictionary
+        ? await validateGuess(progress.date, guessToSend, rowIndex + 1, progress.source)
+        : await validateUnlistedGuess(progress.date, guessToSend, rowIndex + 1, progress.source);
+
+      if (!result) {
+        audio.playInvalid();
+        shakeRow(rowIndex);
+        showToast('Not in word list');
+        return;
+      }
+
+      if (!inDictionary) {
+        dictionary.add(guessToSend);
+      }
 
       progress.rows.push({ guess: guessToSend, states: result.states });
       currentGuess = '';
