@@ -9,7 +9,9 @@ interface Props {
 
 const { node, level = 0, stagger } = Astro.props;
 const isFolder = node.kind === 'folder';
-const folderChildren = node.children ?? [];
+const folderChildren = [...(node.children ?? [])].sort((a, b) =>
+  a.title.localeCompare(b.title)
+);
 const staggerStyle = typeof stagger === 'number' ? `--stagger: ${stagger}` : undefined;
 ---
 

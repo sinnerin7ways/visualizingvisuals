@@ -1,16 +1,23 @@
 import { fetchDailyMetaJson, postDailyJson } from '../dailyShared';
-import {
-  buildPuzzleMeta,
-  evaluateGrid,
-  revealFromPuzzle,
-  selectPuzzleForDate,
-} from './puzzles';
 import type {
   AcrossCheckResult,
   AcrossPuzzleMeta,
   AcrossRevealResult,
   PuzzleSource,
 } from './types';
+
+let localPuzzlesPromise: Promise<typeof import('./puzzles')> | null = null;
+
+/**
+ * Lazily loads the local crossword generator & word bank only when the
+ * official Worker is unreachable or the user is resuming a local daily puzzle.
+ */
+function loadLocalPuzzles(): Promise<typeof import('./puzzles')> {
+  if (!localPuzzlesPromise) {
+    localPuzzlesPromise = import('./puzzles');
+  }
+  return localPuzzlesPromise;
+}
 
 export async function fetchAcrossMeta(date: string): Promise<AcrossPuzzleMeta> {
   const data = await fetchDailyMetaJson<Partial<AcrossPuzzleMeta>>(
@@ -33,6 +40,7 @@ export async function fetchAcrossMeta(date: string): Promise<AcrossPuzzleMeta> {
     };
   }
 
+  const { buildPuzzleMeta, selectPuzzleForDate } = await loadLocalPuzzles();
   return buildPuzzleMeta(selectPuzzleForDate(date), date, 'local');
 }
 
@@ -50,6 +58,7 @@ export async function checkAcrossCells(
     );
   }
 
+  const { evaluateGrid, selectPuzzleForDate } = await loadLocalPuzzles();
   return evaluateGrid(selectPuzzleForDate(date), date, cells, indices);
 }
 
@@ -66,5 +75,6 @@ export async function revealAcrossCells(
     );
   }
 
+  const { revealFromPuzzle, selectPuzzleForDate } = await loadLocalPuzzles();
   return revealFromPuzzle(selectPuzzleForDate(date), date, indices);
 }

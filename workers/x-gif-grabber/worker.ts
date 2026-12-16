@@ -1,3 +1,11 @@
+import { readEdgeCache, writeEdgeCache } from '../_shared/cache';
+import {
+  corsHeaders,
+  handleOptions,
+  isAllowedOrigin,
+  jsonResponse as sharedJsonResponse,
+} from '../_shared/http';
+
 export interface Env {
   // No KV required; uses Cloudflare edge Cache API for post lookup caching.
 }
@@ -21,28 +29,7 @@ const POST_ID_RE = /^\d{5,22}$/;
 const STATUS_URL_RE =
   /(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com|fxtwitter\.com|fixupx\.com|vxtwitter\.com|fixvx\.com)\/(?:[^/\s]+\/status|i\/(?:web\/)?status)\/(\d{5,22})/i;
 
-function isAllowedOrigin(origin: string | null): boolean {
-  if (!origin) return true;
-  if (
-    origin === 'https://visualizingvisuals.com' ||
-    origin === 'https://www.visualizingvisuals.com'
-  ) {
-    return true;
-  }
-  return /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
-}
-
-function corsHeaders(origin: string | null): Record<string, string> {
-  const allowOrigin =
-    origin && isAllowedOrigin(origin) ? origin : 'https://visualizingvisuals.com';
-  return {
-    'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Accept',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  };
-}
+const CORS = { methods: 'GET, OPTIONS', allowHeaders: 'Accept' } as const;
 
 function jsonResponse(
   body: unknown,
@@ -50,15 +37,7 @@ function jsonResponse(
   origin: string | null,
   cacheControl = 'no-store'
 ): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': cacheControl,
-      'X-Content-Type-Options': 'nosniff',
-      ...corsHeaders(origin),
-    },
-  });
+  return sharedJsonResponse(body, status, origin, { cacheControl, cors: CORS });
 }
 
 function extractPostId(raw: string | null): string | null {
@@ -78,36 +57,6 @@ function isAllowedMediaUrl(raw: string): URL | null {
     return parsed;
   } catch {
     return null;
-  }
-}
-
-async function readEdgeCache<T>(cacheUrl: string): Promise<T | null> {
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  if (!cache) return null;
-  try {
-    const cached = await cache.match(new Request(cacheUrl));
-    if (cached) return (await cached.json()) as T;
-  } catch {
-    // Ignore edge cache read issues
-  }
-  return null;
-}
-
-async function writeEdgeCache(cacheUrl: string, value: unknown, ttlSeconds = 3600): Promise<void> {
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  if (!cache) return;
-  try {
-    await cache.put(
-      new Request(cacheUrl),
-      new Response(JSON.stringify(value), {
-        headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': `public, max-age=${ttlSeconds}`,
-        },
-      })
-    );
-  } catch {
-    // Ignore edge cache write issues in local dev
   }
 }
 
@@ -141,6 +90,7 @@ async function lookupViaFxTwitter(postId: string): Promise<LookupResult | null> 
       Accept: 'application/json',
       'User-Agent': 'VisualizingVisuals-XGifGrabber/1.0',
     },
+    signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) return null;
 
@@ -212,6 +162,7 @@ async function lookupViaSyndication(postId: string): Promise<LookupResult | null
         Accept: 'application/json',
         'User-Agent': 'VisualizingVisuals-XGifGrabber/1.0',
       },
+      signal: AbortSignal.timeout(8000),
     }
   );
   if (!res.ok) return null;
@@ -270,7 +221,7 @@ export default {
     const origin = request.headers.get('Origin');
 
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return handleOptions(origin, CORS);
     }
 
     if (origin && !isAllowedOrigin(origin)) {
@@ -340,7 +291,7 @@ export default {
           'Content-Type': upstream.headers.get('Content-Type') ?? 'video/mp4',
           'Cache-Control': 'public, max-age=86400',
           'X-Content-Type-Options': 'nosniff',
-          ...corsHeaders(origin),
+          ...corsHeaders(origin, CORS),
         },
       });
     }

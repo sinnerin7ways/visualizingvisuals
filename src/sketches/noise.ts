@@ -77,10 +77,7 @@ export function fbm(
   return sum / maxAmp;
 }
 
-/**
- * Convenience seeded multi-octave 2D noise sampler.
- * Replaces p5.js `noiseSeed()` + `noiseDetail()` + `noise(x, y)`.
- */
+/** Convenience seeded multi-octave 2D noise sampler. */
 export function createFbmNoise2D(
   seedInt: number,
   octaves = 4,

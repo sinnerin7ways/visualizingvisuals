@@ -1,4 +1,5 @@
 import type { CropRect, LoadedImage, OutputFormat, ResizeOptions } from './types';
+export { formatBytes, triggerBlobDownload } from '../../lib/ui';
 
 export const MAX_FILE_BYTES = 40 * 1024 * 1024; // 40 MB
 export const MIN_DIMENSION = 1;
@@ -19,13 +20,6 @@ const FORMAT_EXT: Record<OutputFormat, string> = {
 export function clampDimension(value: number): number {
   if (!Number.isFinite(value)) return MIN_DIMENSION;
   return Math.max(MIN_DIMENSION, Math.min(MAX_DIMENSION, Math.round(value)));
-}
-
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(kb < 10 ? 1 : 0)} KB`;
-  return `${(kb / 1024).toFixed(2)} MB`;
 }
 
 export function stripExtension(fileName: string): string {
@@ -210,15 +204,4 @@ export async function encodeResizedBlob(
       quality
     );
   });
-}
-
-export function triggerBlobDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

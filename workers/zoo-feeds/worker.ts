@@ -12,6 +12,12 @@
  * KV namespace (`ZOO_KV`) for persistent caching and Cron Trigger refreshes.
  */
 
+import {
+  handleOptions,
+  isAllowedOrigin,
+  jsonResponse as sharedJsonResponse,
+} from '../_shared/http';
+
 export type ZooHabitat = 'savanna' | 'ocean' | 'birds' | 'forest' | 'sanctuary';
 
 export interface ZooFeed {
@@ -233,28 +239,7 @@ const FETCH_TIMEOUT_MS = 6500;
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-function isAllowedOrigin(origin: string | null): boolean {
-  if (!origin) return true;
-  if (
-    origin === 'https://visualizingvisuals.com' ||
-    origin === 'https://www.visualizingvisuals.com'
-  ) {
-    return true;
-  }
-  return /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
-}
-
-function corsHeaders(origin: string | null): Record<string, string> {
-  const allowOrigin =
-    origin && isAllowedOrigin(origin) ? origin : 'https://visualizingvisuals.com';
-  return {
-    'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Accept',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  };
-}
+const CORS = { methods: 'GET, OPTIONS', allowHeaders: 'Content-Type, Accept' } as const;
 
 function jsonResponse(
   body: unknown,
@@ -262,14 +247,9 @@ function jsonResponse(
   origin: string | null = null,
   extraHeaders: Record<string, string> = {}
 ): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'X-Content-Type-Options': 'nosniff',
-      ...corsHeaders(origin),
-      ...extraHeaders,
-    },
+  return sharedJsonResponse(body, status, origin, {
+    cors: CORS,
+    extraHeaders,
   });
 }
 
@@ -881,10 +861,7 @@ export default {
     const origin = request.headers.get('Origin');
 
     if (request.method === 'OPTIONS') {
-      if (origin && !isAllowedOrigin(origin)) {
-        return new Response(null, { status: 403 });
-      }
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return handleOptions(origin, CORS);
     }
 
     if (origin && !isAllowedOrigin(origin)) {

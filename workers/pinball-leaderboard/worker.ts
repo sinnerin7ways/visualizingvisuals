@@ -1,3 +1,9 @@
+import {
+  handleOptions,
+  isAllowedOrigin,
+  jsonResponse as sharedJsonResponse,
+} from '../_shared/http';
+
 export interface Env {
   LEADERBOARD_KV: KVNamespace;
 }
@@ -24,39 +30,10 @@ function resolveGameScoresKey(url: URL): string | null {
   return `top_scores_${raw}_v1`;
 }
 
-function isAllowedOrigin(origin: string | null): boolean {
-  if (!origin) return true;
-  if (
-    origin === 'https://visualizingvisuals.com' ||
-    origin === 'https://www.visualizingvisuals.com'
-  ) {
-    return true;
-  }
-  return /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
-}
-
-function corsHeaders(origin: string | null): Record<string, string> {
-  const allowOrigin =
-    origin && isAllowedOrigin(origin) ? origin : 'https://visualizingvisuals.com';
-  return {
-    'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Accept',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  };
-}
+const CORS = { methods: 'GET, POST, OPTIONS', allowHeaders: 'Content-Type, Accept' } as const;
 
 function jsonResponse(body: unknown, status: number, origin: string | null): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      ...corsHeaders(origin),
-    },
-  });
+  return sharedJsonResponse(body, status, origin, { cors: CORS });
 }
 
 async function readScores(kv: KVNamespace, scoresKey: string): Promise<LeaderboardEntry[]> {
@@ -105,7 +82,11 @@ export default {
     const origin = request.headers.get('Origin');
 
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return handleOptions(origin, CORS);
+    }
+
+    if (origin && !isAllowedOrigin(origin)) {
+      return jsonResponse({ error: 'Origin not allowed' }, 403, origin);
     }
 
     if (url.pathname !== '/scores') {
@@ -123,9 +104,6 @@ export default {
     }
 
     if (request.method === 'POST') {
-      if (origin && !isAllowedOrigin(origin)) {
-        return jsonResponse({ error: 'Origin not allowed' }, 403, origin);
-      }
 
       const clientKey = request.headers.get('CF-Connecting-IP') ?? 'anonymous';
       const allowed = await checkRateLimit(env.LEADERBOARD_KV, clientKey);

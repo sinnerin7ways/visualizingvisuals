@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from '../lib/workerClient';
+
 export interface LeaderboardEntry {
   id: string;
   tag: string;
@@ -160,14 +162,14 @@ export function createLeaderboardClient(
     async fetch() {
       for (const baseUrl of apiCandidates) {
         try {
-          const controller = new AbortController();
-          const timeout = window.setTimeout(() => controller.abort(), 5000);
-          const res = await fetch(buildUrl(baseUrl), {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
-            signal: controller.signal,
-          });
-          window.clearTimeout(timeout);
+          const res = await fetchWithTimeout(
+            buildUrl(baseUrl),
+            {
+              method: 'GET',
+              headers: { Accept: 'application/json' },
+            },
+            5000
+          );
           if (res.ok) {
             const data = (await res.json()) as { entries?: LeaderboardEntry[] };
             if (Array.isArray(data.entries)) {
@@ -190,15 +192,15 @@ export function createLeaderboardClient(
 
       for (const baseUrl of apiCandidates) {
         try {
-          const controller = new AbortController();
-          const timeout = window.setTimeout(() => controller.abort(), 5000);
-          const res = await fetch(buildUrl(baseUrl), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ tag: check.tag, score: cleanScore }),
-            signal: controller.signal,
-          });
-          window.clearTimeout(timeout);
+          const res = await fetchWithTimeout(
+            buildUrl(baseUrl),
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ tag: check.tag, score: cleanScore }),
+            },
+            5000
+          );
           if (res.ok) {
             const data = (await res.json()) as {
               entries?: LeaderboardEntry[];
@@ -281,6 +283,7 @@ export function createArcadeLeaderboardUI(
   let pendingScore = 0;
   let activeSlot = 0;
   let slotChars: [string, string, string, string] = ['A', 'A', 'A', ' '];
+  let previousFocus: HTMLElement | null = null;
 
   const renderSlots = (): void => {
     for (let i = 0; i < 4; i++) {
@@ -355,6 +358,10 @@ export function createArcadeLeaderboardUI(
   const closeModal = (): void => {
     modalOpen = false;
     modalEl?.setAttribute('hidden', '');
+    if (previousFocus && document.contains(previousFocus)) {
+      previousFocus.focus();
+      previousFocus = null;
+    }
   };
 
   const handleSubmit = async (): Promise<void> => {
@@ -426,6 +433,9 @@ export function createArcadeLeaderboardUI(
       renderBoard(res.source);
     },
     openGameOver(finalScore: number) {
+      if (!modalOpen && document.activeElement instanceof HTMLElement) {
+        previousFocus = document.activeElement;
+      }
       onModalOpen?.();
       pendingScore = finalScore;
       modalQualifies = client.qualifies(finalScore, entries);
@@ -459,6 +469,11 @@ export function createArcadeLeaderboardUI(
       }
 
       modalEl?.removeAttribute('hidden');
+      if (modalQualifies) {
+        slotEls[0]?.focus();
+      } else {
+        playAgainBtn?.focus();
+      }
     },
     closeModal,
     handleKeyDown(e: KeyboardEvent): boolean {
@@ -519,6 +534,11 @@ export function createArcadeLeaderboardUI(
         return true;
       }
 
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+        return true;
+      }
       if (e.key === 'Enter' || e.code === 'Space') {
         e.preventDefault();
         onPlayAgain();

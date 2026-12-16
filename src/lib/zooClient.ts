@@ -6,6 +6,7 @@ import {
   type ZooFeedsResponse,
   type ZooHabitat,
 } from '../data/zooCams';
+import { fetchWithTimeout, normalizeWorkerUrl } from './workerClient';
 
 type ViewMode = 'spotlight' | 'wall';
 
@@ -149,8 +150,8 @@ function sanitizeFeeds(raw: unknown): ZooFeed[] {
   return valid;
 }
 
-export function initZooApp(root: HTMLElement): void {
-  const workerUrl = (root.dataset.workerUrl ?? '').trim().replace(/\/+$/, '');
+export function initZooApp(root: HTMLElement): { destroy: () => void } | null {
+  const workerUrl = normalizeWorkerUrl(root.dataset.workerUrl ?? '');
 
   const statusPill = root.querySelector<HTMLElement>('[data-zoo-status]');
   const filterBar = root.querySelector<HTMLElement>('[data-zoo-filters]');
@@ -195,7 +196,7 @@ export function initZooApp(root: HTMLElement): void {
     !emptyStateEl ||
     !counterEl
   ) {
-    return;
+    return null;
   }
 
   // Hide Refresh button when running purely on static fallback feeds
@@ -405,7 +406,18 @@ export function initZooApp(root: HTMLElement): void {
     locationSpan.className = 'zoo-meta-location';
     locationSpan.textContent = feed.location;
 
-    metaEl.append(liveChip, habitatChip, locationSpan, createDayNightBadge(clock));
+    const clockSlot = document.createElement('span');
+    clockSlot.dataset.spotlightClock = feed.id;
+    clockSlot.appendChild(createDayNightBadge(clock));
+
+    metaEl.append(liveChip, habitatChip, locationSpan, clockSlot);
+  }
+
+  function refreshSpotlightClock(feed: ZooFeed): void {
+    const slot = spotlightStage!.querySelector<HTMLElement>('[data-spotlight-clock]');
+    if (!slot) return;
+    slot.textContent = '';
+    slot.appendChild(createDayNightBadge(getHabitatClock(feed.timezone)));
   }
 
   function renderWall(visible: ZooFeed[]): void {
@@ -698,7 +710,11 @@ export function initZooApp(root: HTMLElement): void {
 
     try {
       const endpoint = `${workerUrl}/api/feeds${forceRefresh ? '?refresh=1' : ''}`;
-      const res = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+      const res = await fetchWithTimeout(
+        endpoint,
+        { headers: { Accept: 'application/json' } },
+        8000
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = (await res.json()) as ZooFeedsResponse;
@@ -774,14 +790,15 @@ export function initZooApp(root: HTMLElement): void {
 
   // Automatically exit 2x2 Wall mode if viewport shrinks below desktop breakpoint
   const desktopQuery = window.matchMedia('(min-width: 960px)');
-  desktopQuery.addEventListener('change', (event) => {
+  const onDesktopChange = (event: MediaQueryListEvent) => {
     if (!event.matches && viewMode === 'wall') {
       viewMode = 'spotlight';
       renderAll();
     }
-  });
+  };
+  desktopQuery.addEventListener('change', onDesktopChange);
 
-  window.addEventListener('keydown', (event) => {
+  const onKeyDown = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement | null;
     if (
       target &&
@@ -798,17 +815,17 @@ export function initZooApp(root: HTMLElement): void {
     } else if (event.key.toLowerCase() === 'r' && !event.metaKey && !event.ctrlKey) {
       shuffleFeed();
     }
-  });
+  };
+  window.addEventListener('keydown', onKeyDown);
 
-  // Update local habitat clocks every 30 seconds without reloading iframes or rebuilding rail cards
-  window.setInterval(() => {
+  // Update local habitat clocks every 30 seconds without reloading iframes or rebuilding metadata/rail cards
+  const clockTimerId = window.setInterval(() => {
     if (document.hidden) return;
     const visible = getFilteredFeeds();
     const active = ensureValidSelection(visible);
     if (!active) return;
     if (viewMode === 'spotlight') {
-      const idx = visible.findIndex((f) => f.id === active.id);
-      renderSpotlight(active, idx, visible.length);
+      refreshSpotlightClock(active);
     } else {
       renderWall(visible);
     }
@@ -818,4 +835,13 @@ export function initZooApp(root: HTMLElement): void {
   // Initial render + async live worker load
   renderAll();
   void loadWorkerFeeds(false);
+
+  return {
+    destroy() {
+      stopTour();
+      window.clearInterval(clockTimerId);
+      desktopQuery.removeEventListener('change', onDesktopChange);
+      window.removeEventListener('keydown', onKeyDown);
+    },
+  };
 }

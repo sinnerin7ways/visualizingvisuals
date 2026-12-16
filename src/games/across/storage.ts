@@ -1,12 +1,13 @@
 import {
   advanceDailyStreak,
+  DAILY_GAME_STORAGE_KEYS,
   readLocalStore,
   shouldReuseDailyProgress,
   writeLocalStore,
 } from '../dailyShared';
 import type { AcrossPuzzleMeta, AcrossProgress, AcrossStore } from './types';
 
-const STORAGE_KEY = 'vv_across_v1';
+const STORAGE_KEY = DAILY_GAME_STORAGE_KEYS.across;
 
 function createDefaultStore(): AcrossStore {
   return {

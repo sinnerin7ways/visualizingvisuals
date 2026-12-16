@@ -1,10 +1,21 @@
+import { createToastController } from '../lib/ui';
 import {
   fetchWithTimeout,
   resolveWorkerCandidates,
   WORKER_DEFAULTS,
 } from '../lib/workerClient';
 
+export { createToastController };
+
 export const DEFAULT_DAILY_GAMES_URL = WORKER_DEFAULTS.dailyGames;
+
+export type DailyGameSlug = 'across' | 'clusters' | 'letters';
+
+export const DAILY_GAME_STORAGE_KEYS: Record<DailyGameSlug, string> = {
+  across: 'vv_across_v1',
+  clusters: 'vv_clusters_v1',
+  letters: 'vv_letters_v1',
+};
 
 export type DailyPuzzleSource = 'official' | 'local';
 
@@ -111,26 +122,7 @@ export function formatCountdownToMidnight(): string {
   return `${pad(Math.floor(diffSec / 3600))}:${pad(Math.floor((diffSec % 3600) / 60))}:${pad(diffSec % 60)}`;
 }
 
-/** Shared toast notification controller with automatic timer replacement. */
-export function createToastController(toastEl: HTMLElement | null) {
-  let toastTimer: number | null = null;
 
-  return function showToast(message: string, durationMs = 2000): void {
-    if (!toastEl) return;
-    if (toastTimer !== null) {
-      window.clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-    toastEl.textContent = message;
-    toastEl.classList.add('is-visible');
-    if (durationMs > 0) {
-      toastTimer = window.setTimeout(() => {
-        toastEl.classList.remove('is-visible');
-        toastTimer = null;
-      }, durationMs);
-    }
-  };
-}
 
 /** Shared modal controller handling backdrop click, close buttons, and focus restoration. */
 export function createModalController(modals: readonly (HTMLElement | null)[]) {

@@ -1,12 +1,13 @@
 import {
   advanceDailyStreak,
+  DAILY_GAME_STORAGE_KEYS,
   readLocalStore,
   shouldReuseDailyProgress,
   writeLocalStore,
 } from '../dailyShared';
 import type { DailyMeta, DailyProgress, LettersStats, LettersStore } from './types';
 
-const STORAGE_KEY = 'vv_letters_v1';
+const STORAGE_KEY = DAILY_GAME_STORAGE_KEYS.letters;
 
 function createDefaultStore(): LettersStore {
   return {

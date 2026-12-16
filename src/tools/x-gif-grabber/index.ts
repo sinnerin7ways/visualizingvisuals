@@ -1,3 +1,8 @@
+import {
+  createToastController,
+  formatBytes,
+  triggerUrlDownload,
+} from '../../lib/ui';
 import { fetchProxiedMp4, lookupPostGifs } from './api';
 import { convertMp4BlobToGif } from './converter';
 import {
@@ -22,13 +27,6 @@ interface ActiveGifState {
   blob: Blob;
   objectUrl: string;
   dataUrl: string | null;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(kb < 100 ? 1 : 0)} KB`;
-  return `${(kb / 1024).toFixed(2)} MB`;
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -136,21 +134,7 @@ export function mountXGifGrabber(): void {
   let activeStandaloneUrl: string | null = null;
   let historyItems: GifHistoryEntry[] = [];
   let historyThumbUrls = new Map<string, string>();
-  let toastTimer: number | null = null;
-
-  function showToast(message: string, durationMs = 2400): void {
-    if (!toastEl) return;
-    if (toastTimer !== null) {
-      window.clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-    toastEl.textContent = message;
-    toastEl.classList.add('is-visible');
-    toastTimer = window.setTimeout(() => {
-      toastEl.classList.remove('is-visible');
-      toastTimer = null;
-    }, durationMs);
-  }
+  const showToast = createToastController(toastEl, 2400);
 
   function clearCache(): void {
     for (const item of convertedCache.values()) {
@@ -516,12 +500,7 @@ export function mountXGifGrabber(): void {
   saveBtn.addEventListener('click', () => {
     if (!activeGif) return;
 
-    const link = document.createElement('a');
-    link.href = activeGif.objectUrl;
-    link.download = activeGif.filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    triggerUrlDownload(activeGif.objectUrl, activeGif.filename);
     showToast('Saved GIF');
   });
 

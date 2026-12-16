@@ -97,7 +97,7 @@ export interface SketchCanvas {
 
 /**
  * Mounts a native 2D <canvas> inside `containerId` with crisp 1:1 logical pixel backing
- * and accessible labeling. Replaces `new p5(...)` + `p.createCanvas(...)`.
+ * and accessible labeling.
  */
 export function createSketchCanvas(
   containerId: string,

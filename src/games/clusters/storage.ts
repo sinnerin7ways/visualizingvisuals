@@ -1,5 +1,6 @@
 import {
   advanceDailyStreak,
+  DAILY_GAME_STORAGE_KEYS,
   readLocalStore,
   shouldReuseDailyProgress,
   writeLocalStore,
@@ -7,7 +8,7 @@ import {
 import { MAX_MISTAKES } from './engine';
 import type { ClustersMeta, ClustersProgress, ClustersStore } from './types';
 
-const STORAGE_KEY = 'vv_clusters_v1';
+const STORAGE_KEY = DAILY_GAME_STORAGE_KEYS.clusters;
 
 function createDefaultStore(): ClustersStore {
   return {

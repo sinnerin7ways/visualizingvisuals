@@ -47,7 +47,11 @@ const slugForHref = (href: string) =>
 </BaseLayout>
 
 <script>
-    import { getLocalDateString } from "../../../games/dailyShared";
+    import {
+        DAILY_GAME_STORAGE_KEYS,
+        getLocalDateString,
+        type DailyGameSlug,
+    } from "../../../games/dailyShared";
 
     type HubState = { status: "new" | "progress" | "solved" | "missed"; label: string };
 
@@ -88,15 +92,10 @@ const slugForHref = (href: string) =>
     }
 
     const today = getLocalDateString();
-    const keyMap: Record<string, string> = {
-        across: "vv_across_v1",
-        clusters: "vv_clusters_v1",
-        letters: "vv_letters_v1",
-    };
 
     document.querySelectorAll<HTMLElement>("[data-daily-status]").forEach((el) => {
-        const slug = el.dataset.dailyStatus ?? "";
-        const storageKey = keyMap[slug];
+        const slug = (el.dataset.dailyStatus ?? "") as DailyGameSlug;
+        const storageKey = DAILY_GAME_STORAGE_KEYS[slug];
         if (!storageKey) return;
         const { status, label } = readDailyState(storageKey, today);
         el.dataset.status = status;

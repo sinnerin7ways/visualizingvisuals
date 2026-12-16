@@ -1,3 +1,9 @@
+import { readEdgeCache, writeEdgeCache } from '../_shared/cache';
+import {
+  handleOptions,
+  isAllowedOrigin,
+  jsonResponse as sharedJsonResponse,
+} from '../_shared/http';
 import {
   buildWorkerAcrossMeta,
   checkWorkerAcross,
@@ -62,28 +68,7 @@ const CLUSTERS_MAX_MISTAKES = 4;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const GUESS_RE = /^[a-z]{5}$/;
 
-function isAllowedOrigin(origin: string | null): boolean {
-  if (!origin) return true;
-  if (
-    origin === 'https://visualizingvisuals.com' ||
-    origin === 'https://www.visualizingvisuals.com'
-  ) {
-    return true;
-  }
-  return /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
-}
-
-function corsHeaders(origin: string | null): Record<string, string> {
-  const allowOrigin =
-    origin && isAllowedOrigin(origin) ? origin : 'https://visualizingvisuals.com';
-  return {
-    'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Accept',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  };
-}
+const CORS = { methods: 'GET, POST, OPTIONS', allowHeaders: 'Content-Type, Accept' } as const;
 
 function jsonResponse(
   body: unknown,
@@ -91,15 +76,7 @@ function jsonResponse(
   origin: string | null,
   cacheControl = 'no-store'
 ): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': cacheControl,
-      'X-Content-Type-Options': 'nosniff',
-      ...corsHeaders(origin),
-    },
-  });
+  return sharedJsonResponse(body, status, origin, { cacheControl, cors: CORS });
 }
 
 function getUtcDateString(offsetDays = 0): string {
@@ -117,36 +94,6 @@ function resolveAllowedDate(rawDate: string | null): string | null {
   return date;
 }
 
-async function readEdgeCache<T>(cacheUrl: string): Promise<T | null> {
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  if (!cache) return null;
-  try {
-    const cached = await cache.match(new Request(cacheUrl));
-    if (cached) return (await cached.json()) as T;
-  } catch {
-    // Ignore cache read issues
-  }
-  return null;
-}
-
-async function writeEdgeCache(cacheUrl: string, value: unknown): Promise<void> {
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  if (!cache) return;
-  try {
-    await cache.put(
-      new Request(cacheUrl),
-      new Response(JSON.stringify(value), {
-        headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': 'public, max-age=43200',
-        },
-      })
-    );
-  } catch {
-    // Ignore cache write errors in local dev runtimes
-  }
-}
-
 async function fetchOfficialWordle(date: string): Promise<DailyWordlePuzzle | null> {
   const cacheUrl = `https://cache.visualizingvisuals.internal/wordle/${date}`;
   const cached = await readEdgeCache<DailyWordlePuzzle>(cacheUrl);
@@ -157,6 +104,7 @@ async function fetchOfficialWordle(date: string): Promise<DailyWordlePuzzle | nu
       Accept: 'application/json',
       'User-Agent': 'VisualizingVisuals-DailyGames/1.0',
     },
+    signal: AbortSignal.timeout(8000),
   });
   if (!upstream.ok) return null;
 
@@ -174,7 +122,7 @@ async function fetchOfficialWordle(date: string): Promise<DailyWordlePuzzle | nu
     puzzleNumber: data.days_since_launch,
     solution: data.solution.toLowerCase(),
   };
-  await writeEdgeCache(cacheUrl, puzzle);
+  await writeEdgeCache(cacheUrl, puzzle, 43200);
   return puzzle;
 }
 
@@ -192,6 +140,7 @@ async function fetchOfficialConnections(
         Accept: 'application/json',
         'User-Agent': 'VisualizingVisuals-DailyGames/1.0',
       },
+      signal: AbortSignal.timeout(8000),
     }
   );
   if (!upstream.ok) return null;
@@ -246,7 +195,7 @@ async function fetchOfficialConnections(
     cards: positionedCards.map((c) => c.content),
     groups,
   };
-  await writeEdgeCache(cacheUrl, puzzle);
+  await writeEdgeCache(cacheUrl, puzzle, 43200);
   return puzzle;
 }
 
@@ -289,7 +238,7 @@ export default {
     const origin = request.headers.get('Origin');
 
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return handleOptions(origin, CORS);
     }
 
     if (origin && !isAllowedOrigin(origin)) {

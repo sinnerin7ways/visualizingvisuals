@@ -1,0 +1,624 @@
+/* Styles for the Zoo live wildlife camera viewer (/videos/zoo/) */
+
+.zoo-shell {
+  width: 100%;
+  max-width: var(--container-wide);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Toolbar */
+.zoo-toolbar {
+  background-color: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.zoo-toolbar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.zoo-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.zoo-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+}
+
+.zoo-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.zoo-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background-color: var(--surface-2);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--ease-fast),
+    border-color var(--ease-fast),
+    color var(--ease-fast);
+}
+
+.zoo-pill--active {
+  background-color: rgba(242, 243, 245, 0.12);
+  border-color: rgba(242, 243, 245, 0.78);
+  color: var(--text-primary);
+}
+
+.zoo-pill:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.zoo-pill--desktop-only {
+  display: none;
+}
+
+@media (hover: hover) {
+  .zoo-pill:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  .zoo-pill--active:hover:not(:disabled) {
+    background-color: rgba(242, 243, 245, 0.18);
+    border-color: var(--text-primary);
+  }
+}
+
+/* Pulsing live dot */
+.zoo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.zoo-dot--live {
+  background-color: var(--text-primary);
+  box-shadow: 0 0 8px rgba(242, 243, 245, 0.65);
+  animation: zoo-pulse 2.2s ease-in-out infinite;
+}
+
+.zoo-dot--fallback {
+  background-color: #f3b760;
+}
+
+@keyframes zoo-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+/* Spotlight Stage */
+.zoo-stage {
+  background-color: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+
+.zoo-video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: #050608;
+  overflow: hidden;
+}
+
+.zoo-video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* Safari Tour progress bar */
+.zoo-tour-progress {
+  width: 100%;
+  height: 3px;
+  background-color: var(--surface-2);
+  position: relative;
+  overflow: hidden;
+}
+
+.zoo-tour-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: rgba(242, 243, 245, 0.82);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.zoo-tour-progress--running::after {
+  animation: zoo-tour-fill var(--tour-duration, 45000ms) linear forwards;
+}
+
+@keyframes zoo-tour-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoo-tour-progress--running::after {
+    animation: none;
+    transform: scaleX(1);
+    opacity: 0.4;
+  }
+}
+
+.zoo-stage__footer {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.zoo-stage__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.zoo-stage__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3.6vw, 1.7rem);
+  color: var(--text-primary);
+}
+
+.zoo-stage__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.zoo-stage__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.zoo-counter {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  padding: 0 var(--space-2);
+}
+
+.zoo-source-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.zoo-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--surface-3);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--ease-fast),
+    border-color var(--ease-fast);
+}
+
+.zoo-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .zoo-mini-btn:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+}
+
+/* Badges inside metadata */
+.zoo-live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(242, 243, 245, 0.1);
+  border: 1px solid rgba(242, 243, 245, 0.35);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.zoo-habitat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.zoo-habitat-chip--savanna {
+  color: #f3b760;
+  border-color: rgba(243, 183, 96, 0.35);
+  background-color: rgba(243, 183, 96, 0.1);
+}
+
+.zoo-habitat-chip--ocean {
+  color: #56c2ff;
+  border-color: rgba(86, 194, 255, 0.35);
+  background-color: rgba(86, 194, 255, 0.1);
+}
+
+.zoo-habitat-chip--birds {
+  color: #c4a7ff;
+  border-color: rgba(183, 148, 244, 0.35);
+  background-color: rgba(183, 148, 244, 0.1);
+}
+
+.zoo-habitat-chip--forest {
+  color: #6ee7b7;
+  border-color: rgba(110, 231, 183, 0.35);
+  background-color: rgba(110, 231, 183, 0.1);
+}
+
+.zoo-habitat-chip--sanctuary {
+  color: #f687b3;
+  border-color: rgba(246, 135, 179, 0.35);
+  background-color: rgba(246, 135, 179, 0.1);
+}
+
+.zoo-meta-location {
+  color: var(--text-secondary);
+}
+
+.zoo-clock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border-subtle);
+}
+
+.zoo-clock-badge--day {
+  background-color: rgba(243, 183, 96, 0.12);
+  color: #f6cf8a;
+}
+
+.zoo-clock-badge--night {
+  background-color: rgba(122, 162, 247, 0.12);
+  color: #a9c3ff;
+}
+
+/* 2x2 Control Room Wall */
+.zoo-wall-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.zoo-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.zoo-wall-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.zoo-wall-tile {
+  background-color: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+}
+
+.zoo-wall-tile__footer {
+  padding: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.zoo-wall-tile__info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zoo-wall-tile__info h3 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zoo-wall-tile__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Empty state */
+.zoo-empty {
+  background-color: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--text-secondary);
+}
+
+/* Enclosure Switcher Grid */
+.zoo-directory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.zoo-directory__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.zoo-directory__header h2 {
+  font-size: clamp(1.2rem, 3.5vw, 1.5rem);
+  color: var(--text-primary);
+}
+
+.zoo-directory__hint {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.zoo-rail {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.zoo-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background-color: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--ease-fast),
+    border-color var(--ease-fast),
+    box-shadow var(--ease-base);
+}
+
+.zoo-card--active {
+  border-color: rgba(242, 243, 245, 0.78);
+  box-shadow: 0 0 0 1px rgba(242, 243, 245, 0.22), var(--shadow-md);
+}
+
+@media (hover: hover) {
+  .zoo-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+
+  .zoo-card--active:hover {
+    border-color: var(--text-primary);
+  }
+}
+
+.zoo-card__thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, var(--surface-2), var(--surface-0));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.zoo-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.zoo-card__placeholder {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.zoo-card__live {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(11, 12, 15, 0.82);
+  border: 1px solid rgba(242, 243, 245, 0.4);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+
+.zoo-card__habitat {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 500;
+  border: 1px solid var(--border-default);
+  background-color: rgba(11, 12, 15, 0.82);
+  backdrop-filter: blur(4px);
+}
+
+.zoo-card__body {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zoo-card__title {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  line-height: 1.3;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.zoo-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.zoo-card__loc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 65%;
+}
+
+/* Responsive Breakpoints */
+@media (min-width: 560px) {
+  .zoo-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 840px) {
+  .zoo-stage__footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .zoo-rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .zoo-pill--desktop-only {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1180px) {
+  .zoo-rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

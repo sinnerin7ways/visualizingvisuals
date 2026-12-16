@@ -1,3 +1,4 @@
+import { createToastController } from '../../lib/ui';
 import { debounce } from '../../sketches/utils';
 import { createCropOverlay, type CropOverlayController } from './cropper';
 import {
@@ -49,18 +50,7 @@ export function mountImageResizer(): { destroy: () => void } | null {
   let quality = 0.9;
   let cropMode = false;
   let estimateJobId = 0;
-  let toastTimer: number | null = null;
-
-  const showToast = (message: string): void => {
-    if (!toastEl) return;
-    toastEl.textContent = message;
-    toastEl.classList.add('is-visible');
-    if (toastTimer !== null) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => {
-      toastEl.classList.remove('is-visible');
-      toastTimer = null;
-    }, 2200);
-  };
+  const showToast = createToastController(toastEl, 2200);
 
   const showError = (msg: string | null): void => {
     if (!errorEl) return;
@@ -480,7 +470,7 @@ export function mountImageResizer(): { destroy: () => void } | null {
   return {
     destroy: () => {
       scheduleEstimate.cancel();
-      if (toastTimer !== null) window.clearTimeout(toastTimer);
+      showToast.cancel();
       cropper.destroy();
       loaded?.dispose();
       ac.abort();
