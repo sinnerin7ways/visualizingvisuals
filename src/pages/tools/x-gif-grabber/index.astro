@@ -53,6 +53,19 @@ import '../../../styles/x-gif-grabber.css';
         </button>
       </div>
     </div>
+
+    <section id="xgif-history" class="xgif-history" aria-label="Recent GIFs" hidden>
+      <div class="xgif-history__header">
+        <div class="xgif-history__title-wrap">
+          <h2 class="xgif-history__title">Recent GIFs</h2>
+          <span id="xgif-history-count" class="xgif-history__count"></span>
+        </div>
+        <button id="xgif-history-clear" type="button" class="xgif-history__clear">
+          Clear
+        </button>
+      </div>
+      <div id="xgif-history-grid" class="xgif-history__grid"></div>
+    </section>
   </section>
 
   <div id="xgif-toast" class="xgif-toast" role="status" aria-live="polite"></div>

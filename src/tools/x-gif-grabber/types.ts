@@ -27,3 +27,16 @@ export interface ConvertProgress {
   totalFrames: number;
   percent: number;
 }
+
+export interface GifHistoryEntry {
+  key: string;
+  postId: string;
+  postUrl: string;
+  authorHandle?: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  mp4Url: string;
+  blob: Blob;
+  createdAt: number;
+}
