@@ -1,15 +1,32 @@
 import { applyPalette, GIFEncoder, quantize } from 'gifenc';
 import type { ConvertedGif, ConvertProgress } from './types';
 
-const DEFAULT_MAX_WIDTH = 400;
-const DEFAULT_FPS = 15;
-const MAX_DURATION_SEC = 15;
+export const DEFAULT_MAX_WIDTH = 400;
+export const DEFAULT_FPS = 15;
+export const MAX_ORIGINAL_WIDTH = 1080;
+export const MAX_DURATION_SEC = 15;
 
 export interface ConvertOptions {
+  /** Maximum output width in pixels. `0` preserves original width (capped at 1080px). */
   maxWidth?: number;
   fps?: number;
   signal?: AbortSignal;
   onProgress?: (progress: ConvertProgress) => void;
+}
+
+export function computeOutputDimensions(
+  srcWidth: number,
+  srcHeight: number,
+  maxWidth: number
+): { width: number; height: number } {
+  const safeW = Math.max(2, srcWidth || 320);
+  const safeH = Math.max(2, srcHeight || 240);
+  const limit = maxWidth > 0 ? maxWidth : MAX_ORIGINAL_WIDTH;
+  const scale = Math.min(1, limit / safeW);
+  return {
+    width: Math.max(2, Math.round(safeW * scale)),
+    height: Math.max(2, Math.round(safeH * scale)),
+  };
 }
 
 function waitForEvent(
@@ -36,7 +53,7 @@ function waitForEvent(
 
     const onError = () => {
       cleanup();
-      reject(new Error('Could not decode the GIF video in this browser.'));
+      reject(new Error('Could not decode the video in this browser.'));
     };
 
     const onAbort = () => {
@@ -55,7 +72,10 @@ async function seekVideo(
   timeSec: number,
   signal?: AbortSignal
 ): Promise<void> {
-  const clamped = Math.max(0, Math.min(timeSec, Math.max(0, video.duration - 0.01)));
+  const maxTime = Number.isFinite(video.duration)
+    ? Math.max(0, video.duration - 0.01)
+    : timeSec;
+  const clamped = Math.max(0, Math.min(timeSec, maxTime));
   if (Math.abs(video.currentTime - clamped) < 0.001 && video.readyState >= 2) {
     return;
   }
@@ -69,7 +89,7 @@ function yieldToMainThread(): Promise<void> {
 }
 
 /**
- * Decodes an X silent looping MP4 Blob in an offscreen `<video>` and encodes
+ * Decodes an X MP4 Blob in an offscreen `<video>` and encodes
  * a real looping `image/gif` Blob in-browser using `gifenc`.
  */
 export async function convertMp4BlobToGif(
@@ -78,7 +98,7 @@ export async function convertMp4BlobToGif(
   options: ConvertOptions = {}
 ): Promise<ConvertedGif> {
   const maxWidth = options.maxWidth ?? DEFAULT_MAX_WIDTH;
-  const fps = options.fps ?? DEFAULT_FPS;
+  const fps = Math.max(1, Math.min(30, Math.round(options.fps ?? DEFAULT_FPS)));
   const { signal, onProgress } = options;
 
   const videoUrl = URL.createObjectURL(mp4Blob);
@@ -100,10 +120,7 @@ export async function convertMp4BlobToGif(
         ? Math.min(video.duration, MAX_DURATION_SEC)
         : 2;
 
-    const scale = Math.min(1, maxWidth / srcWidth);
-    const width = Math.max(2, Math.round(srcWidth * scale));
-    const height = Math.max(2, Math.round(srcHeight * scale));
-
+    const { width, height } = computeOutputDimensions(srcWidth, srcHeight, maxWidth);
     const totalFrames = Math.max(2, Math.round(duration * fps));
     const frameDelayMs = Math.round(1000 / fps);
 
@@ -157,6 +174,7 @@ export async function convertMp4BlobToGif(
       objectUrl,
       width,
       height,
+      fps,
       frameCount: totalFrames,
       mp4Url,
     };

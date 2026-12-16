@@ -10,11 +10,23 @@
   background-color: var(--surface-1);
 }
 
+.xgif-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.xgif-status-row[hidden] {
+  display: none;
+}
+
 .xgif-status {
   text-align: center;
   font-size: var(--text-sm);
   color: var(--text-secondary);
   margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .xgif-progress {
@@ -30,10 +42,6 @@
   width: 0%;
   background-color: var(--text-primary);
   transition: width 120ms linear;
-}
-
-.xgif-result {
-  align-items: center;
 }
 
 .xgif-picker {
@@ -65,6 +73,31 @@
   color: var(--surface-0);
 }
 
+.xgif-video-card,
+.xgif-result {
+  align-items: center;
+}
+
+.xgif-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.xgif-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.xgif-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 .xgif-stage {
   width: 100%;
   display: flex;
@@ -76,6 +109,10 @@
   border: 1px solid var(--border-subtle);
   overflow: hidden;
   padding: var(--space-2);
+}
+
+.xgif-stage[hidden] {
+  display: none;
 }
 
 .xgif-preview {
@@ -93,6 +130,7 @@
   font-size: 0.85rem;
   color: var(--text-muted);
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .xgif-actions {
@@ -243,5 +281,9 @@
 
   .xgif-form .tool-btn {
     width: 100%;
+  }
+
+  .xgif-settings-grid {
+    grid-template-columns: 1fr;
   }
 }

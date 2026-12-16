@@ -6,8 +6,8 @@ import '../../../styles/x-gif-grabber.css';
 <ToolLayout
   title="Visuals: X GIF Grabber"
   heading="X GIF Grabber"
-  intro="Paste a public X link to convert and grab its GIF."
-  description="Paste an X post link to automatically convert its GIF and save or copy it."
+  intro="Paste a public X link to grab its GIF or convert its video to GIF."
+  description="Paste an X post link to automatically grab its GIF or convert its video with custom frame rate and resolution."
   maxWidth="560px"
   toastId="xgif-toast"
 >
@@ -23,19 +23,66 @@ import '../../../styles/x-gif-grabber.css';
       aria-label="X post link"
     />
     <button id="xgif-submit" type="submit" class="tool-btn tool-btn--primary">
-      Grab GIF
+      Grab
     </button>
   </form>
 
-  <p id="xgif-status" class="xgif-status" role="status" aria-live="polite" hidden></p>
+  <div id="xgif-status-row" class="xgif-status-row" hidden>
+    <p id="xgif-status" class="xgif-status" role="status" aria-live="polite"></p>
+    <button id="xgif-cancel" type="button" class="tool-chip" hidden>
+      Cancel
+    </button>
+  </div>
   <div id="xgif-progress" class="xgif-progress" hidden>
     <div id="xgif-progress-fill" class="xgif-progress__fill"></div>
   </div>
   <p id="xgif-error" class="tool-error" role="alert" hidden></p>
 
-  <div id="xgif-result" class="tool-card xgif-result" hidden>
-    <div id="xgif-picker" class="xgif-picker" role="group" aria-label="Select GIF" hidden></div>
+  <div id="xgif-picker" class="xgif-picker" role="group" aria-label="Select media" hidden></div>
 
+  <div id="xgif-video-card" class="tool-card xgif-video-card" hidden>
+    <div id="xgif-video-stage" class="xgif-stage" hidden>
+      <img id="xgif-video-poster" class="xgif-preview" alt="Video preview thumbnail" />
+    </div>
+
+    <p id="xgif-video-meta" class="xgif-meta"></p>
+
+    <div class="xgif-settings-grid">
+      <div class="xgif-field">
+        <label for="xgif-fps" class="xgif-label">Frame Rate</label>
+        <select id="xgif-fps" class="tool-select">
+          <option value="10">10 fps (Smaller)</option>
+          <option value="12">12 fps</option>
+          <option value="15" selected>15 fps (Default)</option>
+          <option value="20">20 fps</option>
+          <option value="24">24 fps (Smooth)</option>
+          <option value="30">30 fps (High)</option>
+        </select>
+      </div>
+      <div class="xgif-field">
+        <label for="xgif-resolution" class="xgif-label">Resolution</label>
+        <select id="xgif-resolution" class="tool-select">
+          <option value="320">320px (Compact)</option>
+          <option value="400" selected>400px (Default)</option>
+          <option value="480">480px (Standard)</option>
+          <option value="640">640px (HD)</option>
+          <option value="800">800px (Large)</option>
+          <option value="0">Original (max 1080px)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="xgif-actions">
+      <button id="xgif-convert" type="button" class="tool-btn tool-btn--primary">
+        Convert to GIF
+      </button>
+      <button id="xgif-download-video" type="button" class="tool-btn">
+        Download Video
+      </button>
+    </div>
+  </div>
+
+  <div id="xgif-result" class="tool-card xgif-result" hidden>
     <div class="xgif-stage">
       <img id="xgif-preview" class="xgif-preview" alt="Converted GIF preview" />
     </div>
@@ -50,6 +97,10 @@ import '../../../styles/x-gif-grabber.css';
         Copy
       </button>
     </div>
+
+    <button id="xgif-adjust" type="button" class="tool-chip" hidden>
+      Change FPS / Resolution
+    </button>
   </div>
 
   <section id="xgif-history" class="tool-card xgif-history" aria-label="Recent GIFs" hidden>

@@ -1,10 +1,17 @@
 import {
   createToastController,
   formatBytes,
+  triggerBlobDownload,
   triggerUrlDownload,
 } from '../../lib/ui';
-import { fetchProxiedMp4, lookupPostGifs } from './api';
-import { convertMp4BlobToGif } from './converter';
+import { fetchProxiedMp4, lookupPostGifs, parsePostId } from './api';
+import {
+  computeOutputDimensions,
+  convertMp4BlobToGif,
+  DEFAULT_FPS,
+  DEFAULT_MAX_WIDTH,
+  MAX_DURATION_SEC,
+} from './converter';
 import {
   clearGifHistory,
   deleteGifHistoryEntry,
@@ -12,7 +19,13 @@ import {
   MAX_HISTORY_ITEMS,
   saveGifHistoryEntry,
 } from './history';
-import type { ConvertedGif, GifHistoryEntry, GifLookupResult } from './types';
+import type {
+  ConvertedGif,
+  ExtractedGif,
+  GifConvertSettings,
+  GifHistoryEntry,
+  GifLookupResult,
+} from './types';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T | null =>
   document.getElementById(id) as T | null;
@@ -23,6 +36,8 @@ interface ActiveGifState {
   authorHandle?: string;
   width: number;
   height: number;
+  fps?: number;
+  isVideoSource: boolean;
   mp4Url: string;
   blob: Blob;
   objectUrl: string;
@@ -104,16 +119,30 @@ export function mountXGifGrabber(): void {
   const form = $<HTMLFormElement>('xgif-form');
   const input = $<HTMLInputElement>('xgif-input');
   const submitBtn = $<HTMLButtonElement>('xgif-submit');
+  const statusRow = $('xgif-status-row');
   const statusEl = $('xgif-status');
+  const cancelBtn = $<HTMLButtonElement>('xgif-cancel');
   const progressWrap = $('xgif-progress');
   const progressFill = $('xgif-progress-fill');
   const errorEl = $('xgif-error');
-  const resultWrap = $('xgif-result');
   const pickerEl = $('xgif-picker');
+
+  const videoCard = $('xgif-video-card');
+  const videoStage = $('xgif-video-stage');
+  const videoPoster = $<HTMLImageElement>('xgif-video-poster');
+  const videoMetaEl = $('xgif-video-meta');
+  const fpsSelect = $<HTMLSelectElement>('xgif-fps');
+  const resolutionSelect = $<HTMLSelectElement>('xgif-resolution');
+  const convertBtn = $<HTMLButtonElement>('xgif-convert');
+  const downloadVideoBtn = $<HTMLButtonElement>('xgif-download-video');
+
+  const resultWrap = $('xgif-result');
   const previewImg = $<HTMLImageElement>('xgif-preview');
   const metaEl = $('xgif-meta');
   const saveBtn = $<HTMLButtonElement>('xgif-save');
   const copyBtn = $<HTMLButtonElement>('xgif-copy');
+  const adjustBtn = $<HTMLButtonElement>('xgif-adjust');
+
   const historyWrap = $('xgif-history');
   const historyCountEl = $('xgif-history-count');
   const historyClearBtn = $<HTMLButtonElement>('xgif-history-clear');
@@ -129,18 +158,32 @@ export function mountXGifGrabber(): void {
   let currentPostUrl = '';
   let currentWorkerBase = '';
   let currentIndex = 0;
-  let convertedCache = new Map<number, ConvertedGif>();
+  let mp4BlobCache = new Map<number, Blob>();
+  let convertedCache = new Map<string, ConvertedGif>();
   let activeGif: ActiveGifState | null = null;
   let activeStandaloneUrl: string | null = null;
   let historyItems: GifHistoryEntry[] = [];
   let historyThumbUrls = new Map<string, string>();
   const showToast = createToastController(toastEl, 2400);
 
+  function getSettings(): GifConvertSettings {
+    const parsedFps = Number(fpsSelect?.value ?? DEFAULT_FPS);
+    const parsedWidth = Number(resolutionSelect?.value ?? DEFAULT_MAX_WIDTH);
+    return {
+      fps: Number.isFinite(parsedFps) && parsedFps > 0 ? parsedFps : DEFAULT_FPS,
+      maxWidth:
+        Number.isFinite(parsedWidth) && parsedWidth >= 0
+          ? parsedWidth
+          : DEFAULT_MAX_WIDTH,
+    };
+  }
+
   function clearCache(): void {
     for (const item of convertedCache.values()) {
       URL.revokeObjectURL(item.objectUrl);
     }
     convertedCache = new Map();
+    mp4BlobCache = new Map();
   }
 
   function revokeStandaloneUrl(): void {
@@ -171,10 +214,11 @@ export function mountXGifGrabber(): void {
   function setLoading(label: string | null, percent?: number): void {
     const busy = label !== null;
     submitBtn!.disabled = busy;
-    if (statusEl) {
-      statusEl.textContent = label ?? '';
-      statusEl.hidden = !busy;
-    }
+    if (convertBtn) convertBtn.disabled = busy;
+    if (downloadVideoBtn) downloadVideoBtn.disabled = busy;
+    if (statusRow) statusRow.hidden = !busy;
+    if (statusEl) statusEl.textContent = label ?? '';
+    if (cancelBtn) cancelBtn.hidden = !busy || !activeController;
     if (progressWrap && progressFill) {
       const showBar = busy && typeof percent === 'number';
       progressWrap.hidden = !showBar;
@@ -182,7 +226,61 @@ export function mountXGifGrabber(): void {
     }
   }
 
-  function setActiveGif(next: Omit<ActiveGifState, 'dataUrl'>, isStandaloneUrl = false): void {
+  function updateVideoMeta(target: ExtractedGif): void {
+    if (!videoMetaEl) return;
+    const { fps, maxWidth } = getSettings();
+    const parts: string[] = [];
+    if (currentLookup?.authorHandle) {
+      parts.push(`@${currentLookup.authorHandle}`);
+    }
+    parts.push('Video');
+
+    if (target.width && target.height) {
+      const out = computeOutputDimensions(target.width, target.height, maxWidth);
+      parts.push(`${out.width}×${out.height}`);
+    }
+    parts.push(`${fps} fps`);
+
+    if (typeof target.durationSec === 'number' && target.durationSec > 0) {
+      const capped = target.durationSec > MAX_DURATION_SEC;
+      parts.push(
+        capped
+          ? `${target.durationSec.toFixed(1)}s (first ${MAX_DURATION_SEC}s)`
+          : `${target.durationSec.toFixed(1)}s`
+      );
+    }
+
+    videoMetaEl.textContent = parts.join(' · ');
+  }
+
+  function showVideoOptions(index: number): void {
+    if (!currentLookup || !currentLookup.gifs[index] || !videoCard) return;
+    currentIndex = index;
+    syncPickerSelection();
+
+    const target = currentLookup.gifs[index];
+    resultWrap!.hidden = true;
+    setError(null);
+    setLoading(null);
+
+    if (videoStage && videoPoster) {
+      if (target.posterUrl) {
+        videoPoster.src = target.posterUrl;
+        videoStage.hidden = false;
+      } else {
+        videoPoster.removeAttribute('src');
+        videoStage.hidden = true;
+      }
+    }
+
+    updateVideoMeta(target);
+    videoCard.hidden = false;
+  }
+
+  function setActiveGif(
+    next: Omit<ActiveGifState, 'dataUrl'>,
+    isStandaloneUrl = false
+  ): void {
     if (isStandaloneUrl) {
       revokeStandaloneUrl();
       activeStandaloneUrl = next.objectUrl;
@@ -193,18 +291,27 @@ export function mountXGifGrabber(): void {
     const state: ActiveGifState = { ...next, dataUrl: null };
     activeGif = state;
 
+    if (videoCard) videoCard.hidden = true;
+
     previewImg!.src = state.objectUrl;
     previewImg!.alt = state.authorHandle
       ? `GIF from @${state.authorHandle}`
       : 'Converted GIF preview';
 
     if (metaEl) {
-      const author = state.authorHandle ? `@${state.authorHandle} · ` : '';
-      metaEl.textContent = `${author}${state.width}×${state.height} · ${formatBytes(state.blob.size)}`;
+      const parts: string[] = [];
+      if (state.authorHandle) parts.push(`@${state.authorHandle}`);
+      parts.push(`${state.width}×${state.height}`);
+      if (state.isVideoSource && state.fps) parts.push(`${state.fps} fps`);
+      parts.push(formatBytes(state.blob.size));
+      metaEl.textContent = parts.join(' · ');
     }
 
     saveBtn!.disabled = false;
     copyBtn!.disabled = false;
+    if (adjustBtn) {
+      adjustBtn.hidden = !(state.isVideoSource && currentLookup !== null);
+    }
     resultWrap!.hidden = false;
     syncHistoryActiveState();
 
@@ -232,7 +339,6 @@ export function mountXGifGrabber(): void {
     historyItems = items;
     if (!historyWrap || !historyGrid) return;
 
-    // Revoke URLs for removed entries; reuse URLs for existing entries
     const nextKeys = new Set(items.map((item) => item.key));
     for (const [key, url] of historyThumbUrls.entries()) {
       if (!nextKeys.has(key)) {
@@ -315,6 +421,7 @@ export function mountXGifGrabber(): void {
 
   function loadFromHistory(entry: GifHistoryEntry): void {
     activeController?.abort();
+    activeController = null;
     setError(null);
     setLoading(null);
 
@@ -335,6 +442,8 @@ export function mountXGifGrabber(): void {
         authorHandle: entry.authorHandle,
         width: entry.width,
         height: entry.height,
+        fps: entry.fps,
+        isVideoSource: false,
         mp4Url: entry.mp4Url,
         blob: entry.blob,
         objectUrl,
@@ -345,9 +454,9 @@ export function mountXGifGrabber(): void {
     resultWrap!.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  function renderPicker(count: number): void {
+  function renderPicker(items: ExtractedGif[]): void {
     if (!pickerEl) return;
-    if (count <= 1) {
+    if (items.length <= 1) {
       pickerEl.hidden = true;
       pickerEl.replaceChildren();
       return;
@@ -356,18 +465,18 @@ export function mountXGifGrabber(): void {
     pickerEl.hidden = false;
     pickerEl.replaceChildren();
 
-    for (let i = 0; i < count; i++) {
+    items.forEach((item, i) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'xgif-pill';
-      btn.textContent = `GIF ${i + 1}`;
+      btn.textContent = item.kind === 'video' ? `Video ${i + 1}` : `GIF ${i + 1}`;
       btn.setAttribute('aria-pressed', String(i === currentIndex));
       btn.addEventListener('click', () => {
         if (i === currentIndex) return;
-        void loadAndConvertAtIndex(i);
+        selectItemAtIndex(i);
       });
       pickerEl.appendChild(btn);
-    }
+    });
   }
 
   function syncPickerSelection(): void {
@@ -378,16 +487,33 @@ export function mountXGifGrabber(): void {
     });
   }
 
-  async function loadAndConvertAtIndex(index: number): Promise<void> {
+  function selectItemAtIndex(index: number): void {
+    if (!currentLookup || !currentLookup.gifs[index]) return;
+    const target = currentLookup.gifs[index];
+    if (target.kind === 'video') {
+      showVideoOptions(index);
+    } else {
+      void convertAtIndex(index, { fps: DEFAULT_FPS, maxWidth: DEFAULT_MAX_WIDTH });
+    }
+  }
+
+  async function convertAtIndex(
+    index: number,
+    settings: GifConvertSettings
+  ): Promise<void> {
     if (!currentLookup || !currentLookup.gifs[index]) return;
     currentIndex = index;
     syncPickerSelection();
 
+    const target = currentLookup.gifs[index];
+    const isVideo = target.kind === 'video';
+    const { fps, maxWidth } = settings;
     const suffix = currentLookup.gifs.length > 1 ? `-${index + 1}` : '';
     const key = `${currentLookup.id}${suffix}`;
+    const cacheKey = `${index}:${fps}:${maxWidth}`;
     const filename = `x-gif-${key}.gif`;
 
-    const cached = convertedCache.get(index);
+    const cached = convertedCache.get(cacheKey);
     if (cached) {
       setError(null);
       setLoading(null);
@@ -397,6 +523,8 @@ export function mountXGifGrabber(): void {
         authorHandle: currentLookup.authorHandle,
         width: cached.width,
         height: cached.height,
+        fps: cached.fps,
+        isVideoSource: isVideo,
         mp4Url: cached.mp4Url,
         blob: cached.blob,
         objectUrl: cached.objectUrl,
@@ -411,25 +539,30 @@ export function mountXGifGrabber(): void {
     saveBtn!.disabled = true;
     copyBtn!.disabled = true;
     setError(null);
-    setLoading('Fetching GIF media…');
 
     try {
-      const target = currentLookup.gifs[index];
-      const mp4Blob = await fetchProxiedMp4(
-        currentWorkerBase,
-        target.mp4Url,
-        controller.signal
-      );
+      let mp4Blob = mp4BlobCache.get(index);
+      if (!mp4Blob) {
+        setLoading(isVideo ? 'Fetching video…' : 'Fetching GIF…');
+        mp4Blob = await fetchProxiedMp4(
+          currentWorkerBase,
+          target.mp4Url,
+          controller.signal
+        );
+        mp4BlobCache.set(index, mp4Blob);
+      }
 
       setLoading('Converting to GIF… 0%', 0);
       const converted = await convertMp4BlobToGif(mp4Blob, target.mp4Url, {
+        fps,
+        maxWidth,
         signal: controller.signal,
         onProgress: ({ percent }) => {
           setLoading(`Converting to GIF… ${percent}%`, percent);
         },
       });
 
-      convertedCache.set(index, converted);
+      convertedCache.set(cacheKey, converted);
       setLoading(null);
       setActiveGif({
         key,
@@ -437,6 +570,8 @@ export function mountXGifGrabber(): void {
         authorHandle: currentLookup.authorHandle,
         width: converted.width,
         height: converted.height,
+        fps: converted.fps,
+        isVideoSource: isVideo,
         mp4Url: converted.mp4Url,
         blob: converted.blob,
         objectUrl: converted.objectUrl,
@@ -449,6 +584,7 @@ export function mountXGifGrabber(): void {
         authorHandle: currentLookup.authorHandle,
         width: converted.width,
         height: converted.height,
+        fps: converted.fps,
         sizeBytes: converted.blob.size,
         mp4Url: converted.mp4Url,
         blob: converted.blob,
@@ -457,44 +593,147 @@ export function mountXGifGrabber(): void {
       const updated = await saveGifHistoryEntry(entry);
       renderHistory(updated);
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setLoading(null);
+        return;
+      }
       setLoading(null);
-      setError(err instanceof Error ? err.message : 'Could not convert this GIF.');
+      setError(
+        err instanceof Error ? err.message : 'Could not convert this media to GIF.'
+      );
     } finally {
       if (activeController === controller) {
         activeController = null;
+        if (cancelBtn) cancelBtn.hidden = true;
       }
     }
   }
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const raw = input.value.trim();
-    if (!raw) {
+  async function runLookup(raw: string): Promise<void> {
+    const trimmed = raw.trim();
+    if (!trimmed) {
       setError('Paste an X post link first.');
-      input.focus();
+      input!.focus();
       return;
     }
 
     activeController?.abort();
+    activeController = null;
     clearCache();
     currentLookup = null;
-    currentPostUrl = raw;
-    resultWrap.hidden = true;
+    currentPostUrl = trimmed;
+    resultWrap!.hidden = true;
+    if (videoCard) videoCard.hidden = true;
+    if (pickerEl) {
+      pickerEl.hidden = true;
+      pickerEl.replaceChildren();
+    }
     setError(null);
-    setLoading('Finding GIF in post…');
+    setLoading('Checking link…');
 
     try {
-      const { data, workerBase } = await lookupPostGifs(raw);
+      const { data, workerBase } = await lookupPostGifs(trimmed);
       currentLookup = data;
       currentWorkerBase = workerBase;
       currentIndex = 0;
-      renderPicker(data.gifs.length);
-      await loadAndConvertAtIndex(0);
+      renderPicker(data.gifs);
+      selectItemAtIndex(0);
     } catch (err) {
       setLoading(null);
-      setError(err instanceof Error ? err.message : 'Could not find a GIF in that post.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not find a GIF or video in that post.'
+      );
     }
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void runLookup(input.value);
+  });
+
+  // Auto-check as soon as a valid X/Twitter post link is pasted
+  input.addEventListener('paste', (event) => {
+    const pasted = event.clipboardData?.getData('text')?.trim() ?? '';
+    if (!pasted || !parsePostId(pasted)) return;
+    window.setTimeout(() => {
+      if (input.value.trim() === pasted) {
+        void runLookup(pasted);
+      }
+    }, 0);
+  });
+
+  fpsSelect?.addEventListener('change', () => {
+    const target = currentLookup?.gifs[currentIndex];
+    if (target) updateVideoMeta(target);
+  });
+
+  resolutionSelect?.addEventListener('change', () => {
+    const target = currentLookup?.gifs[currentIndex];
+    if (target) updateVideoMeta(target);
+  });
+
+  async function downloadVideoAtIndex(index: number): Promise<void> {
+    if (!currentLookup || !currentLookup.gifs[index]) return;
+    const target = currentLookup.gifs[index];
+    const suffix = currentLookup.gifs.length > 1 ? `-${index + 1}` : '';
+    const filename = `x-video-${currentLookup.id}${suffix}.mp4`;
+
+    activeController?.abort();
+    const controller = new AbortController();
+    activeController = controller;
+    setError(null);
+
+    try {
+      let mp4Blob = mp4BlobCache.get(index);
+      if (!mp4Blob) {
+        setLoading('Downloading video…');
+        mp4Blob = await fetchProxiedMp4(
+          currentWorkerBase,
+          target.mp4Url,
+          controller.signal
+        );
+        mp4BlobCache.set(index, mp4Blob);
+      }
+      setLoading(null);
+      triggerBlobDownload(mp4Blob, filename);
+      showToast('Saved video');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setLoading(null);
+        return;
+      }
+      setLoading(null);
+      setError(err instanceof Error ? err.message : 'Could not download this video.');
+    } finally {
+      if (activeController === controller) {
+        activeController = null;
+        if (cancelBtn) cancelBtn.hidden = true;
+      }
+    }
+  }
+
+  convertBtn?.addEventListener('click', () => {
+    if (!currentLookup) return;
+    void convertAtIndex(currentIndex, getSettings());
+  });
+
+  downloadVideoBtn?.addEventListener('click', () => {
+    if (!currentLookup) return;
+    void downloadVideoAtIndex(currentIndex);
+  });
+
+  adjustBtn?.addEventListener('click', () => {
+    if (!currentLookup) return;
+    showVideoOptions(currentIndex);
+  });
+
+  cancelBtn?.addEventListener('click', () => {
+    activeController?.abort();
+    activeController = null;
+    setLoading(null);
+    showToast('Cancelled');
   });
 
   saveBtn.addEventListener('click', () => {
@@ -526,13 +765,12 @@ export function mountXGifGrabber(): void {
     }
 
     // 2. Synchronous DOM selection copy of standalone <img src="data:image/gif;base64,...">
-    // Works cleanly on iOS Safari without burning the user gesture or copying extra text.
     if (active.dataUrl && copyGifViaDomSelection(active.dataUrl)) {
       showToast('Copied GIF');
       return;
     }
 
-    // 3. Mobile native Share sheet (called without any prior rejected await so gesture stays valid)
+    // 3. Mobile native Share sheet
     if (navigator.canShare?.({ files: [gifFile] })) {
       try {
         await navigator.share({ files: [gifFile] });
@@ -542,7 +780,7 @@ export function mountXGifGrabber(): void {
       }
     }
 
-    // 4. Async HTML ClipboardItem fallback (desktop browsers that accept rich image/html paste)
+    // 4. Async HTML ClipboardItem fallback
     if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
       try {
         const dataUrl = active.dataUrl ?? (await blobToDataUrl(active.blob));
@@ -561,7 +799,7 @@ export function mountXGifGrabber(): void {
     }
 
     // 5. Final fallback: direct media link
-    if (navigator.clipboard?.writeText) {
+    if (active.mp4Url && navigator.clipboard?.writeText) {
       try {
         await navigator.clipboard.writeText(active.mp4Url);
         showToast('Copied direct media link', 2800);

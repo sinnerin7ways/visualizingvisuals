@@ -27,7 +27,7 @@ export function parsePostId(raw: string): string | null {
 }
 
 /**
- * Looks up GIF media metadata for a public X post via the Cloudflare Worker.
+ * Looks up GIF or video media metadata for a public X post via the Cloudflare Worker.
  * Returns both the lookup payload and the responsive worker base URL for media proxying.
  */
 export async function lookupPostGifs(
@@ -55,7 +55,7 @@ export async function lookupPostGifs(
       if (res.ok) {
         const data = (await res.json()) as GifLookupResult;
         if (!Array.isArray(data.gifs) || data.gifs.length === 0) {
-          throw new Error('That post does not contain a GIF.');
+          throw new Error('That post does not contain a GIF or video.');
         }
         return { data, workerBase: baseUrl };
       }
@@ -69,7 +69,7 @@ export async function lookupPostGifs(
       if (err instanceof Error && err.name !== 'AbortError' && err.message === lastError) {
         throw err;
       }
-      if (err instanceof Error && err.message === 'That post does not contain a GIF.') {
+      if (err instanceof Error && err.message === 'That post does not contain a GIF or video.') {
         throw err;
       }
     }
@@ -89,7 +89,7 @@ export async function fetchProxiedMp4(
     { method: 'GET', signal }
   );
   if (!res.ok) {
-    throw new Error('Could not download the GIF video from X.');
+    throw new Error('Could not download the media from X.');
   }
   return res.blob();
 }

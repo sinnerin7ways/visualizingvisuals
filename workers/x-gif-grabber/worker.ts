@@ -10,11 +10,15 @@ export interface Env {
   // No KV required; uses Cloudflare edge Cache API for post lookup caching.
 }
 
+type MediaKind = 'gif' | 'video';
+
 interface ExtractedGif {
   mp4Url: string;
+  kind: MediaKind;
   posterUrl?: string;
   width?: number;
   height?: number;
+  durationSec?: number;
 }
 
 interface LookupResult {
@@ -60,28 +64,93 @@ function isAllowedMediaUrl(raw: string): URL | null {
   }
 }
 
+interface FxVideoFormat {
+  url?: string;
+  bitrate?: number;
+  container?: string;
+}
+
 interface FxVideo {
   type?: string;
   url?: string;
   thumbnail_url?: string;
   width?: number;
   height?: number;
+  duration?: number;
+  formats?: FxVideoFormat[];
+}
+
+interface FxTweet {
+  id?: string;
+  text?: string;
+  author?: {
+    name?: string;
+    screen_name?: string;
+  };
+  media?: {
+    videos?: FxVideo[];
+    all?: FxVideo[];
+  };
+  quote?: FxTweet;
 }
 
 interface FxTweetResponse {
   code?: number;
-  tweet?: {
-    id?: string;
-    text?: string;
-    author?: {
-      name?: string;
-      screen_name?: string;
-    };
-    media?: {
-      videos?: FxVideo[];
-      all?: FxVideo[];
-    };
-  };
+  tweet?: FxTweet;
+}
+
+function pickBestMp4Url(
+  candidates: { url?: string; bitrate?: number }[]
+): string {
+  const mp4s = candidates.filter(
+    (v) => typeof v.url === 'string' && isAllowedMediaUrl(v.url) !== null
+  );
+  if (mp4s.length === 0) return '';
+  if (mp4s.length === 1) return mp4s[0].url ?? '';
+
+  // Prefer crisp mid/high quality (<= 2.5 Mbps) to keep browser downloads fast
+  const sorted = [...mp4s].sort((a, b) => (a.bitrate ?? 0) - (b.bitrate ?? 0));
+  const underCap = sorted.filter((v) => (v.bitrate ?? 0) <= 2_500_000);
+  const chosen = underCap.length > 0 ? underCap[underCap.length - 1] : sorted[0];
+  return chosen.url ?? '';
+}
+
+function extractFxMedia(tweet: FxTweet): ExtractedGif[] {
+  const candidates = [
+    ...(tweet.media?.videos ?? []),
+    ...(tweet.media?.all ?? []),
+  ];
+  const gifs: ExtractedGif[] = [];
+  const seen = new Set<string>();
+
+  for (const item of candidates) {
+    const type = (item.type ?? '').toLowerCase();
+    const directUrl = item.url ?? '';
+    const mp4 = isAllowedMediaUrl(directUrl)
+      ? directUrl
+      : pickBestMp4Url(item.formats ?? []);
+
+    const isGif =
+      type === 'gif' ||
+      type === 'animated_gif' ||
+      mp4.includes('/tweet_video/');
+    const isVideo = !isGif && type === 'video';
+    if ((!isGif && !isVideo) || !mp4 || seen.has(mp4)) continue;
+    seen.add(mp4);
+    gifs.push({
+      mp4Url: mp4,
+      kind: isGif ? 'gif' : 'video',
+      posterUrl: item.thumbnail_url,
+      width: typeof item.width === 'number' ? item.width : undefined,
+      height: typeof item.height === 'number' ? item.height : undefined,
+      durationSec:
+        typeof item.duration === 'number' && Number.isFinite(item.duration)
+          ? item.duration
+          : undefined,
+    });
+  }
+
+  return gifs;
 }
 
 async function lookupViaFxTwitter(postId: string): Promise<LookupResult | null> {
@@ -98,25 +167,9 @@ async function lookupViaFxTwitter(postId: string): Promise<LookupResult | null> 
   const tweet = data.tweet;
   if (!tweet) return null;
 
-  const candidates = tweet.media?.videos ?? tweet.media?.all ?? [];
-  const gifs: ExtractedGif[] = [];
-  const seen = new Set<string>();
-
-  for (const item of candidates) {
-    const type = (item.type ?? '').toLowerCase();
-    const mp4 = item.url ?? '';
-    const isGif =
-      type === 'gif' ||
-      type === 'animated_gif' ||
-      mp4.includes('/tweet_video/');
-    if (!isGif || !isAllowedMediaUrl(mp4) || seen.has(mp4)) continue;
-    seen.add(mp4);
-    gifs.push({
-      mp4Url: mp4,
-      posterUrl: item.thumbnail_url,
-      width: typeof item.width === 'number' ? item.width : undefined,
-      height: typeof item.height === 'number' ? item.height : undefined,
-    });
+  let gifs = extractFxMedia(tweet);
+  if (gifs.length === 0 && tweet.quote) {
+    gifs = extractFxMedia(tweet.quote);
   }
 
   return {
@@ -133,6 +186,7 @@ interface SyndicationMedia {
   media_url_https?: string;
   original_info?: { width?: number; height?: number };
   video_info?: {
+    duration_millis?: number;
     variants?: { content_type?: string; url?: string; bitrate?: number }[];
   };
 }
@@ -174,18 +228,24 @@ async function lookupViaSyndication(postId: string): Promise<LookupResult | null
   const seen = new Set<string>();
 
   for (const media of data.mediaDetails ?? []) {
-    if (media.type !== 'animated_gif') continue;
-    const mp4Variant = (media.video_info?.variants ?? []).find(
-      (v) => v.content_type === 'video/mp4' && typeof v.url === 'string'
+    if (media.type !== 'animated_gif' && media.type !== 'video') continue;
+    const mp4Variants = (media.video_info?.variants ?? []).filter(
+      (v) => v.content_type === 'video/mp4'
     );
-    const mp4Url = mp4Variant?.url ?? '';
-    if (!isAllowedMediaUrl(mp4Url) || seen.has(mp4Url)) continue;
+    const mp4Url = pickBestMp4Url(mp4Variants);
+    if (!mp4Url || seen.has(mp4Url)) continue;
     seen.add(mp4Url);
+    const durationMs = media.video_info?.duration_millis;
     gifs.push({
       mp4Url,
+      kind: media.type === 'animated_gif' ? 'gif' : 'video',
       posterUrl: media.media_url_https,
       width: media.original_info?.width,
       height: media.original_info?.height,
+      durationSec:
+        typeof durationMs === 'number' && Number.isFinite(durationMs)
+          ? durationMs / 1000
+          : undefined,
     });
   }
 
@@ -198,8 +258,8 @@ async function lookupViaSyndication(postId: string): Promise<LookupResult | null
   };
 }
 
-async function resolvePostGifs(postId: string): Promise<LookupResult | null> {
-  const cacheUrl = `https://cache.visualizingvisuals.internal/x-gif/${postId}`;
+async function resolvePostMedia(postId: string): Promise<LookupResult | null> {
+  const cacheUrl = `https://cache.visualizingvisuals.internal/x-gif-v2/${postId}`;
   const cached = await readEdgeCache<LookupResult>(cacheUrl);
   if (cached) return cached;
 
@@ -243,7 +303,7 @@ export default {
         );
       }
 
-      const result = await resolvePostGifs(postId);
+      const result = await resolvePostMedia(postId);
       if (!result) {
         return jsonResponse(
           { error: 'Post not found, private, or unavailable right now.' },
@@ -254,7 +314,7 @@ export default {
 
       if (result.gifs.length === 0) {
         return jsonResponse(
-          { error: 'That post does not contain a GIF.' },
+          { error: 'That post does not contain a GIF or video.' },
           404,
           origin
         );
@@ -274,25 +334,31 @@ export default {
         headers: {
           'User-Agent': 'VisualizingVisuals-XGifGrabber/1.0',
         },
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(15_000),
       });
       if (!upstream.ok || !upstream.body) {
-        return jsonResponse({ error: 'Could not load GIF media.' }, 502, origin);
+        return jsonResponse({ error: 'Could not load media from X.' }, 502, origin);
       }
 
       const contentLen = Number(upstream.headers.get('Content-Length') ?? '0');
       if (Number.isFinite(contentLen) && contentLen > 40 * 1024 * 1024) {
-        return jsonResponse({ error: 'GIF media exceeds maximum size.' }, 413, origin);
+        return jsonResponse({ error: 'Video exceeds the 40 MB limit.' }, 413, origin);
+      }
+
+      const headers: Record<string, string> = {
+        'Content-Type': upstream.headers.get('Content-Type') ?? 'video/mp4',
+        'Cache-Control': 'public, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+        ...corsHeaders(origin, CORS),
+      };
+
+      if (url.searchParams.get('download') === '1') {
+        headers['Content-Disposition'] = 'attachment; filename="x-video.mp4"';
       }
 
       return new Response(upstream.body, {
         status: 200,
-        headers: {
-          'Content-Type': upstream.headers.get('Content-Type') ?? 'video/mp4',
-          'Cache-Control': 'public, max-age=86400',
-          'X-Content-Type-Options': 'nosniff',
-          ...corsHeaders(origin, CORS),
-        },
+        headers,
       });
     }
 
