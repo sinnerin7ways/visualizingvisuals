@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#121317" stroke="#2d313c" stroke-width="3"/>
+
+  <!-- Outer projected cube (near W) -->
+  <g stroke="#f2f3f5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="30,30 82,30 82,82 30,82"/>
+    <polygon points="46,46 98,46 98,98 46,98" stroke-opacity="0.72"/>
+    <line x1="30" y1="30" x2="46" y2="46"/>
+    <line x1="82" y1="30" x2="98" y2="46"/>
+    <line x1="82" y1="82" x2="98" y2="98"/>
+    <line x1="30" y1="82" x2="46" y2="98"/>
+  </g>
+
+  <!-- Connecting 4D W-edges -->
+  <g stroke="#38e8ff" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.72">
+    <line x1="30" y1="30" x2="48" y2="48"/>
+    <line x1="82" y1="30" x2="74" y2="48"/>
+    <line x1="82" y1="82" x2="74" y2="74"/>
+    <line x1="30" y1="82" x2="48" y2="74"/>
+    <line x1="46" y1="46" x2="54" y2="54"/>
+    <line x1="98" y1="46" x2="80" y2="54"/>
+    <line x1="98" y1="98" x2="80" y2="80"/>
+    <line x1="46" y1="98" x2="54" y2="80"/>
+  </g>
+
+  <!-- Inner projected cube (far W) -->
+  <g stroke="#f5b841" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="48,48 74,48 74,74 48,74"/>
+    <polygon points="54,54 80,54 80,80 54,80" stroke-opacity="0.8"/>
+    <line x1="48" y1="48" x2="54" y2="54"/>
+    <line x1="74" y1="48" x2="80" y2="54"/>
+    <line x1="74" y1="74" x2="80" y2="80"/>
+    <line x1="48" y1="74" x2="54" y2="80"/>
+  </g>
+
+  <!-- Corner highlights -->
+  <g fill="#f2f3f5">
+    <circle cx="30" cy="30" r="3.4"/>
+    <circle cx="82" cy="30" r="3.4"/>
+    <circle cx="82" cy="82" r="3.4"/>
+    <circle cx="30" cy="82" r="3.4"/>
+  </g>
+</svg>
