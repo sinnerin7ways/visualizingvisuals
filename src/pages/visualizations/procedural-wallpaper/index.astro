@@ -9,13 +9,83 @@ import SketchLayout from "../../../layouts/SketchLayout.astro";
     pixelated={false}
 >
     <Fragment slot="controls">
+        <div class="recipe-badge" aria-live="polite">
+            <span id="recipeSwatches" class="recipe-swatches" aria-hidden="true"></span>
+            <span id="recipeText" class="recipe-text">Loading…</span>
+        </div>
+
         <div class="controls-actions">
             <button id="randomizeBtn" class="btn" type="button">
                 Randomize
             </button>
-            <button id="savePNG" class="btn" type="button">
-                Save PNG
-            </button>
+        </div>
+
+        <div class="control-group">
+            <label for="styleSelect" class="control-label">Style:</label>
+            <div class="lockable-row">
+                <select id="styleSelect">
+                    <option value="biological">0 · Biological</option>
+                    <option value="cosmic">1 · Cosmic</option>
+                    <option value="dreamy">2 · Dreamy</option>
+                    <option value="architectural">3 · Nonliminal</option>
+                    <option value="mathematical">4 · Mathematical</option>
+                    <option value="trippy">5 · Trippy</option>
+                </select>
+                <button
+                    id="styleLockBtn"
+                    type="button"
+                    class="lock-btn"
+                    aria-pressed="false"
+                    aria-label="Lock style"
+                    title="Lock style"
+                >
+                    <svg class="lock-icon lock-icon--open" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                        <rect x="4" y="9" width="12" height="8" rx="2.5" stroke="currentColor" stroke-width="1.6" />
+                        <path d="M7 9V6.5a3 3 0 0 1 5.6-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                    </svg>
+                    <svg class="lock-icon lock-icon--closed" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                        <rect x="4" y="9" width="12" height="8" rx="2.5" stroke="currentColor" stroke-width="1.6" />
+                        <path d="M7 9V6.5a3 3 0 0 1 6 0V9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label for="seedInput" class="control-label">
+                Seed:
+            </label>
+            <input
+                type="text"
+                id="seedInput"
+                placeholder="20b7f4c9a1"
+                autocomplete="off"
+                spellcheck="false"
+            />
+        </div>
+
+        <div class="control-group">
+            <label for="paletteSelect" class="control-label">Color Palette:</label>
+            <div class="lockable-row">
+                <select id="paletteSelect"></select>
+                <button
+                    id="paletteLockBtn"
+                    type="button"
+                    class="lock-btn"
+                    aria-pressed="false"
+                    aria-label="Lock color palette"
+                    title="Lock color palette"
+                >
+                    <svg class="lock-icon lock-icon--open" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                        <rect x="4" y="9" width="12" height="8" rx="2.5" stroke="currentColor" stroke-width="1.6" />
+                        <path d="M7 9V6.5a3 3 0 0 1 5.6-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                    </svg>
+                    <svg class="lock-icon lock-icon--closed" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                        <rect x="4" y="9" width="12" height="8" rx="2.5" stroke="currentColor" stroke-width="1.6" />
+                        <path d="M7 9V6.5a3 3 0 0 1 6 0V9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <fieldset class="aspect-group">
@@ -41,21 +111,113 @@ import SketchLayout from "../../../layouts/SketchLayout.astro";
             </div>
         </fieldset>
 
-        <div class="control-group">
-            <label for="seedInput" class="control-label">
-                Seed:
-            </label>
-            <input
-                type="text"
-                id="seedInput"
-                placeholder="Enter a seed..."
-                autocomplete="off"
-            />
+        <div class="controls-actions">
+            <button id="savePNG" class="btn" type="button">
+                Save 4K PNG
+            </button>
         </div>
     </Fragment>
 </SketchLayout>
 
 <style>
+    .recipe-badge {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-md);
+        corner-shape: squircle;
+        background-color: var(--surface-2);
+        border: 1px solid var(--border-subtle);
+    }
+
+    .recipe-swatches {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    :global(.recipe-swatch) {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 1px solid rgba(242, 243, 245, 0.25);
+        display: inline-block;
+    }
+
+    .recipe-text {
+        font-family: var(--font-body);
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+        text-align: center;
+        line-height: 1.3;
+    }
+
+    .lockable-row {
+        width: 100%;
+        max-width: 260px;
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
+
+    .lockable-row select {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .lock-btn {
+        flex-shrink: 0;
+        width: var(--tap-target);
+        height: var(--tap-target);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-md);
+        corner-shape: squircle;
+        border: 1px solid var(--border-default);
+        background-color: var(--surface-3);
+        color: var(--text-muted);
+        cursor: pointer;
+        transition:
+            background-color var(--ease-fast),
+            border-color var(--ease-fast),
+            color var(--ease-fast);
+    }
+
+    .lock-btn .lock-icon--closed {
+        display: none;
+    }
+
+    .lock-btn.is-locked {
+        background-color: rgba(242, 243, 245, 0.14);
+        border-color: rgba(242, 243, 245, 0.78);
+        color: var(--text-primary);
+    }
+
+    .lock-btn.is-locked .lock-icon--open {
+        display: none;
+    }
+
+    .lock-btn.is-locked .lock-icon--closed {
+        display: block;
+    }
+
+    @media (hover: hover) {
+        .lock-btn:hover {
+            border-color: var(--border-strong);
+            color: var(--text-primary);
+        }
+    }
+
+    #seedInput {
+        font-family: var(--font-mono);
+        text-align: center;
+        letter-spacing: 0.04em;
+    }
+
     .aspect-group {
         border: none;
         width: 100%;
