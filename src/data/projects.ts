@@ -174,6 +174,13 @@ export const siteTree: SiteNode[] = [
     kind: 'folder',
     children: [
       {
+        id: 'image-resizer',
+        title: 'Image Resizer',
+        href: '/tools/image-resizer/',
+        icon: '/assets/icons/apps/image-resizer.svg',
+        kind: 'app',
+      },
+      {
         id: 'x-gif-grabber',
         title: 'X GIF Grabber',
         href: '/tools/x-gif-grabber/',

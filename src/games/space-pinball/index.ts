@@ -6,6 +6,7 @@ import {
 import { createGameLoop } from '../../game-engine/loop';
 import { createStageOverlay } from '../../game-engine/overlay';
 import { createGameViewport } from '../../game-engine/viewport';
+import { WORKER_DEFAULTS } from '../../lib/workerClient';
 import { PinballAudio } from './audio';
 import { PinballGameRules, type ScoreCallout } from './gameRules';
 import { PinballPhysics } from './physics';
@@ -20,8 +21,7 @@ const CAMERA_LABELS: Record<CameraMode, string> = {
   top: 'Cam: Top',
 };
 
-const WORKER_HOST = 'vv-pinball-leaderboard.pinball-visualization.workers.dev';
-const DEFAULT_LIVE_API_URL = `https://${WORKER_HOST}`;
+const DEFAULT_LIVE_API_URL = WORKER_DEFAULTS.pinballLeaderboard;
 
 export function mountSpacePinball(containerId: string): (() => void) | null {
   const container = document.getElementById(containerId);

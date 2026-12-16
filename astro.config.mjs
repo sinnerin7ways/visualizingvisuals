@@ -6,6 +6,7 @@ export default defineConfig({
   site: 'https://visualizingvisuals.com',
   vite: {
     build: {
+      chunkSizeWarningLimit: 600,
       rollupOptions: {
         output: {
           manualChunks(id) {

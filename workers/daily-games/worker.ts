@@ -96,6 +96,7 @@ function jsonResponse(
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff',
       ...corsHeaders(origin),
     },
   });

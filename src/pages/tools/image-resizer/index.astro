@@ -1,0 +1,166 @@
+---
+import ToolLayout from '../../../layouts/ToolLayout.astro';
+import '../../../styles/image-resizer.css';
+---
+
+<ToolLayout
+  title="Visuals: Image Resizer"
+  heading="Image Resizer"
+  intro="Resize, crop, and convert images locally in your browser."
+  maxWidth="600px"
+  toastId="resizer-toast"
+>
+  <input id="resizer-file" type="file" accept="image/*" hidden />
+
+  <div
+    id="resizer-dropzone"
+    class="resizer-dropzone"
+    role="button"
+    tabindex="0"
+    aria-label="Upload image by dragging and dropping or clicking to select"
+  >
+    <svg
+      class="resizer-dropzone__icon"
+      viewBox="0 0 24 24"
+      width="32"
+      height="32"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <path d="M21 15l-5-5L5 21" />
+    </svg>
+    <p class="resizer-dropzone__title">Drag and drop your image here, or click to select</p>
+    <p class="resizer-dropzone__hint">Max size 40MB · PNG, JPG, WebP, GIF, AVIF, SVG · Paste supported</p>
+  </div>
+
+  <p id="resizer-error" class="tool-error" role="alert" hidden></p>
+
+  <div id="resizer-workspace" class="tool-card" hidden>
+    <div class="resizer-stage-bar">
+      <p id="resizer-meta" class="resizer-meta"></p>
+      <div class="resizer-stage-tools">
+        <button id="resizer-crop-reset" type="button" class="tool-chip" hidden>
+          Reset Crop
+        </button>
+        <button id="resizer-replace" type="button" class="tool-chip">
+          Replace
+        </button>
+        <button id="resizer-clear" type="button" class="tool-chip">
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <div class="resizer-stage">
+      <div class="resizer-preview-wrap">
+        <img id="resizer-preview" class="resizer-preview" alt="Uploaded image preview" />
+        <div id="resizer-crop-overlay" class="resizer-crop-overlay" hidden>
+          <div id="resizer-crop-box" class="resizer-crop-box">
+            <span class="resizer-handle resizer-handle--nw" data-handle="nw"></span>
+            <span class="resizer-handle resizer-handle--n" data-handle="n"></span>
+            <span class="resizer-handle resizer-handle--ne" data-handle="ne"></span>
+            <span class="resizer-handle resizer-handle--e" data-handle="e"></span>
+            <span class="resizer-handle resizer-handle--se" data-handle="se"></span>
+            <span class="resizer-handle resizer-handle--s" data-handle="s"></span>
+            <span class="resizer-handle resizer-handle--sw" data-handle="sw"></span>
+            <span class="resizer-handle resizer-handle--w" data-handle="w"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="resizer-controls">
+      <div class="resizer-dims">
+        <div class="resizer-field">
+          <label for="resizer-width" class="resizer-label">Width (px)</label>
+          <input
+            id="resizer-width"
+            class="tool-input"
+            type="number"
+            min="1"
+            max="16384"
+            inputmode="numeric"
+          />
+        </div>
+        <div class="resizer-field">
+          <label for="resizer-height" class="resizer-label">Height (px)</label>
+          <input
+            id="resizer-height"
+            class="tool-input"
+            type="number"
+            min="1"
+            max="16384"
+            inputmode="numeric"
+          />
+        </div>
+      </div>
+
+      <div class="resizer-row">
+        <label class="resizer-check">
+          <input id="resizer-aspect" type="checkbox" checked />
+          <span>Preserve Aspect Ratio</span>
+        </label>
+      </div>
+
+      <div class="resizer-field">
+        <label for="resizer-format" class="resizer-label">Format</label>
+        <select id="resizer-format" class="tool-select">
+          <option value="png">PNG</option>
+          <option value="jpeg">JPEG</option>
+          <option value="webp">WebP</option>
+        </select>
+      </div>
+
+      <div id="resizer-quality-wrap" class="resizer-field" hidden>
+        <label for="resizer-quality" class="resizer-label">
+          <span>Quality</span>
+          <span id="resizer-quality-val">90%</span>
+        </label>
+        <input
+          id="resizer-quality"
+          class="resizer-range"
+          type="range"
+          min="10"
+          max="100"
+          value="90"
+        />
+      </div>
+
+      <div class="resizer-actions">
+        <button
+          id="resizer-crop-btn"
+          type="button"
+          class="tool-btn"
+          aria-pressed="false"
+        >
+          Crop Mode
+        </button>
+        <button
+          id="resizer-download"
+          type="button"
+          class="tool-btn tool-btn--primary"
+          disabled
+        >
+          Resize &amp; Download
+        </button>
+      </div>
+
+      <div class="resizer-actions-secondary">
+        <button id="resizer-copy" type="button" class="tool-chip" disabled>
+          Copy Image
+        </button>
+      </div>
+    </div>
+  </div>
+</ToolLayout>
+
+<script>
+  import { mountImageResizer } from '../../../tools/image-resizer';
+  mountImageResizer();
+</script>

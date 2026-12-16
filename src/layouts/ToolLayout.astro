@@ -1,0 +1,43 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import '../styles/tool-shell.css';
+
+interface Props {
+  title: string;
+  heading: string;
+  intro: string;
+  description?: string;
+  maxWidth?: string;
+  toastId?: string;
+}
+
+const {
+  title,
+  heading,
+  intro,
+  description = intro,
+  maxWidth = '580px',
+  toastId,
+} = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <h1 class="page-title">{heading}</h1>
+  <section class="page-intro">
+    <p>{intro}</p>
+  </section>
+
+  <section
+    class="tool-shell"
+    aria-label={heading}
+    style={`--tool-max-w: ${maxWidth};`}
+  >
+    <slot />
+  </section>
+
+  {
+    toastId && (
+      <div id={toastId} class="tool-toast" role="status" aria-live="polite" />
+    )
+  }
+</BaseLayout>

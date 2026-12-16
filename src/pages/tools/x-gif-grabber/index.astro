@@ -1,75 +1,70 @@
 ---
-import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ToolLayout from '../../../layouts/ToolLayout.astro';
 import '../../../styles/x-gif-grabber.css';
 ---
 
-<BaseLayout
+<ToolLayout
   title="Visuals: X GIF Grabber"
+  heading="X GIF Grabber"
+  intro="Paste a public X link to convert and grab its GIF."
   description="Paste an X post link to automatically convert its GIF and save or copy it."
+  maxWidth="560px"
+  toastId="xgif-toast"
 >
-  <h1 class="page-title">X GIF Grabber</h1>
-  <section class="page-intro">
-    <p>Paste a public X link to convert and grab its GIF.</p>
-  </section>
+  <form id="xgif-form" class="xgif-form" novalidate>
+    <input
+      id="xgif-input"
+      class="tool-input xgif-input"
+      type="url"
+      inputmode="url"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="https://x.com/user/status/..."
+      aria-label="X post link"
+    />
+    <button id="xgif-submit" type="submit" class="tool-btn tool-btn--primary">
+      Grab GIF
+    </button>
+  </form>
 
-  <section class="xgif-shell" aria-label="X GIF Grabber">
-    <form id="xgif-form" class="xgif-form" novalidate>
-      <input
-        id="xgif-input"
-        class="xgif-input"
-        type="url"
-        inputmode="url"
-        autocomplete="off"
-        spellcheck="false"
-        placeholder="https://x.com/user/status/..."
-        aria-label="X post link"
-      />
-      <button id="xgif-submit" type="submit" class="xgif-btn xgif-btn--primary">
-        Grab GIF
+  <p id="xgif-status" class="xgif-status" role="status" aria-live="polite" hidden></p>
+  <div id="xgif-progress" class="xgif-progress" hidden>
+    <div id="xgif-progress-fill" class="xgif-progress__fill"></div>
+  </div>
+  <p id="xgif-error" class="tool-error" role="alert" hidden></p>
+
+  <div id="xgif-result" class="tool-card xgif-result" hidden>
+    <div id="xgif-picker" class="xgif-picker" role="group" aria-label="Select GIF" hidden></div>
+
+    <div class="xgif-stage">
+      <img id="xgif-preview" class="xgif-preview" alt="Converted GIF preview" />
+    </div>
+
+    <p id="xgif-meta" class="xgif-meta"></p>
+
+    <div class="xgif-actions">
+      <button id="xgif-save" type="button" class="tool-btn tool-btn--primary" disabled>
+        Save
       </button>
-    </form>
-
-    <p id="xgif-status" class="xgif-status" role="status" aria-live="polite" hidden></p>
-    <div id="xgif-progress" class="xgif-progress" hidden>
-      <div id="xgif-progress-fill" class="xgif-progress__fill"></div>
+      <button id="xgif-copy" type="button" class="tool-btn" disabled>
+        Copy
+      </button>
     </div>
-    <p id="xgif-error" class="xgif-error" role="alert" hidden></p>
+  </div>
 
-    <div id="xgif-result" class="xgif-result" hidden>
-      <div id="xgif-picker" class="xgif-picker" role="group" aria-label="Select GIF" hidden></div>
-
-      <div class="xgif-stage">
-        <img id="xgif-preview" class="xgif-preview" alt="Converted GIF preview" />
+  <section id="xgif-history" class="tool-card xgif-history" aria-label="Recent GIFs" hidden>
+    <div class="xgif-history__header">
+      <div class="xgif-history__title-wrap">
+        <h2 class="xgif-history__title">Recent GIFs</h2>
+        <span id="xgif-history-count" class="xgif-history__count"></span>
       </div>
-
-      <p id="xgif-meta" class="xgif-meta"></p>
-
-      <div class="xgif-actions">
-        <button id="xgif-save" type="button" class="xgif-btn xgif-btn--primary" disabled>
-          Save
-        </button>
-        <button id="xgif-copy" type="button" class="xgif-btn" disabled>
-          Copy
-        </button>
-      </div>
+      <button id="xgif-history-clear" type="button" class="tool-chip">
+        Clear
+      </button>
     </div>
-
-    <section id="xgif-history" class="xgif-history" aria-label="Recent GIFs" hidden>
-      <div class="xgif-history__header">
-        <div class="xgif-history__title-wrap">
-          <h2 class="xgif-history__title">Recent GIFs</h2>
-          <span id="xgif-history-count" class="xgif-history__count"></span>
-        </div>
-        <button id="xgif-history-clear" type="button" class="xgif-history__clear">
-          Clear
-        </button>
-      </div>
-      <div id="xgif-history-grid" class="xgif-history__grid"></div>
-    </section>
+    <div id="xgif-history-grid" class="xgif-history__grid"></div>
   </section>
-
-  <div id="xgif-toast" class="xgif-toast" role="status" aria-live="polite"></div>
-</BaseLayout>
+</ToolLayout>
 
 <script>
   import { mountXGifGrabber } from '../../../tools/x-gif-grabber';

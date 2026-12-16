@@ -1,20 +1,17 @@
-const DAILY_WORKER_HOST = 'vv-daily-games.pinball-visualization.workers.dev';
-export const DEFAULT_DAILY_GAMES_URL = `https://${DAILY_WORKER_HOST}`;
+import {
+  fetchWithTimeout,
+  resolveWorkerCandidates,
+  WORKER_DEFAULTS,
+} from '../lib/workerClient';
+
+export const DEFAULT_DAILY_GAMES_URL = WORKER_DEFAULTS.dailyGames;
 
 export type DailyPuzzleSource = 'official' | 'local';
 
-function normalizeBaseUrl(raw: string): string {
-  return raw.trim().replace(/\/+$/, '');
-}
-
 export function getDailyApiCandidates(): string[] {
-  const configured = import.meta.env.PUBLIC_DAILY_GAMES_URL ?? '';
-  return Array.from(
-    new Set(
-      [configured, DEFAULT_DAILY_GAMES_URL]
-        .map(normalizeBaseUrl)
-        .filter((u) => u.length > 0)
-    )
+  return resolveWorkerCandidates(
+    import.meta.env.PUBLIC_DAILY_GAMES_URL,
+    DEFAULT_DAILY_GAMES_URL
   );
 }
 
@@ -27,21 +24,20 @@ export async function fetchDailyMetaJson<T>(
   timeoutMs = 5000
 ): Promise<T | null> {
   for (const baseUrl of getDailyApiCandidates()) {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetch(`${baseUrl}${path}`, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
+      const res = await fetchWithTimeout(
+        `${baseUrl}${path}`,
+        {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+        },
+        timeoutMs
+      );
       if (res.ok) {
         return (await res.json()) as T;
       }
     } catch {
       // Try next candidate or fall back to local daily mode.
-    } finally {
-      window.clearTimeout(timer);
     }
   }
   return null;
@@ -60,18 +56,19 @@ export async function postDailyJson<T>(
   let lastError = fallbackError;
 
   for (const baseUrl of getDailyApiCandidates()) {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetch(`${baseUrl}${path}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
+      const res = await fetchWithTimeout(
+        `${baseUrl}${path}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify(body),
         },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
+        timeoutMs
+      );
       if (res.ok) {
         return (await res.json()) as T;
       }
@@ -84,8 +81,6 @@ export async function postDailyJson<T>(
       if (err instanceof Error && err.name !== 'AbortError' && err.message === lastError) {
         throw err;
       }
-    } finally {
-      window.clearTimeout(timer);
     }
   }
 

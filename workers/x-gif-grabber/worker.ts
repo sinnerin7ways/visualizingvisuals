@@ -55,6 +55,7 @@ function jsonResponse(
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff',
       ...corsHeaders(origin),
     },
   });
@@ -322,9 +323,15 @@ export default {
         headers: {
           'User-Agent': 'VisualizingVisuals-XGifGrabber/1.0',
         },
+        signal: AbortSignal.timeout(12_000),
       });
       if (!upstream.ok || !upstream.body) {
         return jsonResponse({ error: 'Could not load GIF media.' }, 502, origin);
+      }
+
+      const contentLen = Number(upstream.headers.get('Content-Length') ?? '0');
+      if (Number.isFinite(contentLen) && contentLen > 40 * 1024 * 1024) {
+        return jsonResponse({ error: 'GIF media exceeds maximum size.' }, 413, origin);
       }
 
       return new Response(upstream.body, {
@@ -332,6 +339,7 @@ export default {
         headers: {
           'Content-Type': upstream.headers.get('Content-Type') ?? 'video/mp4',
           'Cache-Control': 'public, max-age=86400',
+          'X-Content-Type-Options': 'nosniff',
           ...corsHeaders(origin),
         },
       });

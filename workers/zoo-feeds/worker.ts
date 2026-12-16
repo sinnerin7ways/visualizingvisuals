@@ -233,22 +233,41 @@ const FETCH_TIMEOUT_MS = 6500;
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-const CORS_HEADERS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-};
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return true;
+  if (
+    origin === 'https://visualizingvisuals.com' ||
+    origin === 'https://www.visualizingvisuals.com'
+  ) {
+    return true;
+  }
+  return /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+}
+
+function corsHeaders(origin: string | null): Record<string, string> {
+  const allowOrigin =
+    origin && isAllowedOrigin(origin) ? origin : 'https://visualizingvisuals.com';
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Accept',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
 
 function jsonResponse(
   body: unknown,
   status = 200,
+  origin: string | null = null,
   extraHeaders: Record<string, string> = {}
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      ...CORS_HEADERS,
+      'X-Content-Type-Options': 'nosniff',
+      ...corsHeaders(origin),
       ...extraHeaders,
     },
   });
@@ -859,23 +878,36 @@ async function getFeedsWithCache(
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const origin = request.headers.get('Origin');
+
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      if (origin && !isAllowedOrigin(origin)) {
+        return new Response(null, { status: 403 });
+      }
+      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+
+    if (origin && !isAllowedOrigin(origin)) {
+      return jsonResponse({ error: 'Origin not allowed' }, 403, origin);
     }
 
     if (request.method !== 'GET') {
-      return jsonResponse({ error: 'Method not allowed' }, 405);
+      return jsonResponse({ error: 'Method not allowed' }, 405, origin);
     }
 
     const url = new URL(request.url);
 
     if (url.pathname === '/api/health') {
-      return jsonResponse({
-        ok: true,
-        service: 'vv-zoo-feeds',
-        kvBound: Boolean(env.ZOO_KV),
-        now: new Date().toISOString(),
-      });
+      return jsonResponse(
+        {
+          ok: true,
+          service: 'vv-zoo-feeds',
+          kvBound: Boolean(env.ZOO_KV),
+          now: new Date().toISOString(),
+        },
+        200,
+        origin
+      );
     }
 
     if (url.pathname === '/api/feeds' || url.pathname === '/') {
@@ -893,6 +925,7 @@ export default {
           feeds: filteredFeeds,
         },
         200,
+        origin,
         {
           'Cache-Control': forceRefresh
             ? 'no-store'
@@ -901,7 +934,7 @@ export default {
       );
     }
 
-    return jsonResponse({ error: 'Not found' }, 404);
+    return jsonResponse({ error: 'Not found' }, 404, origin);
   },
 
   async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {

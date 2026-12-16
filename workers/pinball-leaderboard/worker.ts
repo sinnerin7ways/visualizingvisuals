@@ -53,6 +53,7 @@ function jsonResponse(body: unknown, status: number, origin: string | null): Res
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
       ...corsHeaders(origin),
     },
   });

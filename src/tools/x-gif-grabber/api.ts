@@ -1,24 +1,20 @@
+import {
+  fetchWithTimeout,
+  resolveWorkerCandidates,
+  WORKER_DEFAULTS,
+} from '../../lib/workerClient';
 import type { GifLookupResult } from './types';
 
-const WORKER_HOST = 'vv-x-gif-grabber.pinball-visualization.workers.dev';
-export const DEFAULT_X_GIF_GRABBER_URL = `https://${WORKER_HOST}`;
+export const DEFAULT_X_GIF_GRABBER_URL = WORKER_DEFAULTS.xGifGrabber;
 
 const POST_ID_RE = /^\d{5,22}$/;
 const STATUS_URL_RE =
   /(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x\.com|twitter\.com|fxtwitter\.com|fixupx\.com|vxtwitter\.com|fixvx\.com)\/(?:[^/\s]+\/status|i\/(?:web\/)?status)\/(\d{5,22})/i;
 
-function normalizeBaseUrl(raw: string): string {
-  return raw.trim().replace(/\/+$/, '');
-}
-
 export function getWorkerCandidates(): string[] {
-  const configured = import.meta.env.PUBLIC_X_GIF_GRABBER_URL ?? '';
-  return Array.from(
-    new Set(
-      [configured, DEFAULT_X_GIF_GRABBER_URL]
-        .map(normalizeBaseUrl)
-        .filter((u) => u.length > 0)
-    )
+  return resolveWorkerCandidates(
+    import.meta.env.PUBLIC_X_GIF_GRABBER_URL,
+    DEFAULT_X_GIF_GRABBER_URL
   );
 }
 
@@ -46,16 +42,14 @@ export async function lookupPostGifs(
   let lastError = 'Could not reach the GIF lookup service right now.';
 
   for (const baseUrl of getWorkerCandidates()) {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `${baseUrl}/lookup?id=${encodeURIComponent(postId)}`,
         {
           method: 'GET',
           headers: { Accept: 'application/json' },
-          signal: controller.signal,
-        }
+        },
+        timeoutMs
       );
 
       if (res.ok) {
@@ -78,8 +72,6 @@ export async function lookupPostGifs(
       if (err instanceof Error && err.message === 'That post does not contain a GIF.') {
         throw err;
       }
-    } finally {
-      window.clearTimeout(timer);
     }
   }
 
