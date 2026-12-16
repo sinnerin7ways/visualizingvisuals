@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
   <!-- Rounded code brackets -->
   <path
-    d="M84 82L40 128L84 174"
+    d="M82 76L38 128L82 180"
     stroke="#F2F3F5"
     stroke-width="18"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
   <path
-    d="M172 82L216 128L172 174"
+    d="M174 76L218 128L174 180"
     stroke="#F2F3F5"
     stroke-width="18"
     stroke-linecap="round"
@@ -16,7 +16,7 @@
   />
   <!-- Central generative 4-point visual spark -->
   <path
-    d="M128 84C131 111 141 121 164 128C141 135 131 145 128 172C125 145 115 135 92 128C115 121 125 111 128 84Z"
+    d="M128 78C132 108 144 120 170 128C144 136 132 148 128 178C124 148 112 136 86 128C112 120 124 108 128 78Z"
     fill="#F2F3F5"
     stroke="#F2F3F5"
     stroke-width="8"

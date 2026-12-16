@@ -107,38 +107,30 @@ textarea:focus-visible {
   }
 }
 
-/* 2. 3-Column Centered Sticky Header Layout */
+/* 2. Full-Width Centered Sticky Header Layout */
 .site-header {
   width: 100%;
   min-height: var(--header-height);
-  padding: var(--space-3) var(--space-3);
+  padding: 0;
   background-color: var(--surface-header);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-subtle);
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 52px;
-  align-items: center;
-  gap: var(--space-1);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
   position: sticky;
   top: 0;
   z-index: 200;
 }
 
 .site-header__title {
-  grid-column: 2;
-  justify-self: center;
   font-family: var(--font-display);
   font-size: var(--text-title);
   letter-spacing: 0.03em;
   text-align: center;
   white-space: nowrap;
-}
-
-.site-header__menu {
-  grid-column: 3;
-  justify-self: end;
-  position: relative;
+  line-height: 1.15;
 }
 
 /* 3. Main Content Shell */
@@ -199,6 +191,7 @@ main {
   aspect-ratio: 1 / 1;
   object-fit: contain;
   border-radius: var(--radius-lg);
+  corner-shape: squircle;
   background-color: var(--surface-1);
   border: 1px solid var(--border-subtle);
   padding: 6px;
@@ -273,6 +266,7 @@ html.is-embedded .canvas-stage {
   height: auto;
   display: block;
   border-radius: var(--radius-lg);
+  corner-shape: squircle;
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-lg);
   background-color: var(--surface-1);
@@ -311,6 +305,7 @@ html.is-embedded .canvas-stage {
   background-color: var(--btn-bg);
   border: 1px solid var(--btn-border);
   border-radius: var(--radius-lg);
+  corner-shape: squircle;
   cursor: pointer;
   text-decoration: none;
   transition:
@@ -348,6 +343,7 @@ html.is-embedded .canvas-stage {
   background-color: var(--surface-1);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
+  corner-shape: squircle;
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
@@ -497,11 +493,6 @@ html.is-embedded .canvas-stage {
 
 /* 8. Responsive Breakpoints (Mobile-First) */
 @media (min-width: 640px) {
-  .site-header {
-    padding: var(--space-4) var(--space-5);
-    grid-template-columns: 64px 1fr 64px;
-    gap: var(--space-2);
-  }
 
   main {
     padding: var(--space-6) var(--space-5) var(--space-8);

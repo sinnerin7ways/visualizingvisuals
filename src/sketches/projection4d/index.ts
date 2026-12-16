@@ -60,7 +60,7 @@ export function mountProjection4D(containerId: string): SketchHandle | null {
   };
 
   // DOM references
-  const messageEl = document.getElementById('message');
+  const shapeSubtitleEl = document.getElementById('shapeSubtitle');
   const vertCountEl = document.getElementById('statVertices');
   const edgeCountEl = document.getElementById('statEdges');
   const dragModeBtn = document.getElementById('dragModeBtn') as HTMLButtonElement | null;
@@ -81,7 +81,7 @@ export function mountProjection4D(containerId: string): SketchHandle | null {
     const shape = getShape4D(shapeId);
     if (vertCountEl) vertCountEl.textContent = String(shape.vertices.length);
     if (edgeCountEl) edgeCountEl.textContent = String(shape.edges.length);
-    if (messageEl) messageEl.textContent = shape.subtitle;
+    if (shapeSubtitleEl) shapeSubtitleEl.textContent = shape.subtitle;
   };
 
   const syncControlLabels = (): void => {

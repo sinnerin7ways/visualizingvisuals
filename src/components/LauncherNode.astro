@@ -10,7 +10,6 @@ interface Props {
 const { node, level = 0, stagger } = Astro.props;
 const isFolder = node.kind === 'folder';
 const folderChildren = node.children ?? [];
-const loadingMode = level === 0 ? 'eager' : 'lazy';
 const staggerStyle = typeof stagger === 'number' ? `--stagger: ${stagger}` : undefined;
 ---
 
@@ -35,7 +34,7 @@ const staggerStyle = typeof stagger === 'number' ? `--stagger: ${stagger}` : und
             alt=""
             width="130"
             height="130"
-            loading={loadingMode}
+            loading="eager"
             decoding="async"
           />
           <span class="launcher-indicator" aria-hidden="true">
@@ -105,7 +104,7 @@ const staggerStyle = typeof stagger === 'number' ? `--stagger: ${stagger}` : und
             alt=""
             width="130"
             height="130"
-            loading={loadingMode}
+            loading="eager"
             decoding="async"
           />
           <span
@@ -141,7 +140,7 @@ const staggerStyle = typeof stagger === 'number' ? `--stagger: ${stagger}` : und
           alt=""
           width="130"
           height="130"
-          loading={loadingMode}
+          loading="eager"
           decoding="async"
         />
         <span

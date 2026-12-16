@@ -22,7 +22,7 @@ export const siteTree: SiteNode[] = [
         id: '4d-projection',
         title: '4D Projection',
         href: '/visualizations/4d-projection/',
-        icon: '/assets/icons/apps/4d-projection.png',
+        icon: '/assets/icons/apps/4d-projection.webp',
         kind: 'app',
       },
       {

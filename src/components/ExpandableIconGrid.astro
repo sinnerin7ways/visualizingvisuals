@@ -21,6 +21,10 @@ const { items } = Astro.props;
 
   const theaterEl = document.querySelector<HTMLElement>('[data-launcher-theater]');
 
+  function prefersReducedMotion(): boolean {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   function syncViewportToFrame(iframe: HTMLIFrameElement | undefined): void {
     if (!iframe?.contentWindow) return;
     iframe.contentWindow.postMessage(
@@ -52,16 +56,6 @@ const { items } = Astro.props;
     iframe.style.height = `${nextHeight}px`;
   });
 
-  function withScrollAnchor(anchorEl: HTMLElement, mutate: () => void): void {
-    const beforeTop = anchorEl.getBoundingClientRect().top;
-    mutate();
-    const afterTop = anchorEl.getBoundingClientRect().top;
-    const deltaY = afterTop - beforeTop;
-    if (Math.abs(deltaY) > 1) {
-      window.scrollBy({ top: deltaY, behavior: 'instant' });
-    }
-  }
-
   function notifyAppState(): void {
     window.dispatchEvent(
       new CustomEvent('vv:app-state', { detail: { open: openFrames.size > 0 } })
@@ -69,12 +63,9 @@ const { items } = Astro.props;
   }
 
   function scrollToTheater(): void {
-    const prefersReduced = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
     window.scrollTo({
       top: 0,
-      behavior: prefersReduced ? 'auto' : 'smooth',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
   }
 
@@ -206,6 +197,105 @@ const { items } = Astro.props;
   }
 
   document.querySelectorAll<HTMLElement>('[data-launcher-root]').forEach((root) => {
+    // Pre-decode all nested launcher icons on idle so folders open with zero pop-in
+    const predecodeIcons = () => {
+      root.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {});
+        }
+      });
+    };
+
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(predecodeIcons, { timeout: 1200 });
+    } else {
+      window.setTimeout(predecodeIcons, 120);
+    }
+
+    const FLIP_SELECTOR =
+      '.launcher-folder, .launcher-root-app, .launcher-child-item';
+    const flipTimers = new WeakMap<HTMLElement, number>();
+
+    const clearFlipStyles = (el: HTMLElement) => {
+      const timer = flipTimers.get(el);
+      if (timer) {
+        window.clearTimeout(timer);
+        flipTimers.delete(el);
+      }
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.willChange = '';
+    };
+
+    const getVisibleFlipItems = (): HTMLElement[] =>
+      Array.from(root.querySelectorAll<HTMLElement>(FLIP_SELECTOR)).filter(
+        (el) => el.offsetParent !== null
+      );
+
+    /**
+     * Smoothly FLIP-animates grid reflow when opening or closing folders
+     * so sibling folders and items glide to their new positions instead of snapping.
+     */
+    const animateGridChange = (
+      anchorEl: HTMLElement | null,
+      mutate: () => void
+    ) => {
+      const reduced = prefersReducedMotion();
+      const visibleBefore = reduced ? [] : getVisibleFlipItems();
+      const firstRects = new Map<HTMLElement, DOMRect>();
+
+      for (const el of visibleBefore) {
+        clearFlipStyles(el);
+        firstRects.set(el, el.getBoundingClientRect());
+      }
+
+      const anchorBeforeTop = anchorEl
+        ? anchorEl.getBoundingClientRect().top
+        : null;
+
+      mutate();
+
+      // Only correct scroll if the clicked folder shifted noticeably
+      if (anchorEl && anchorBeforeTop !== null) {
+        const anchorAfterTop = anchorEl.getBoundingClientRect().top;
+        const deltaY = anchorAfterTop - anchorBeforeTop;
+        if (Math.abs(deltaY) > 4) {
+          window.scrollBy({ top: deltaY, behavior: 'instant' });
+        }
+      }
+
+      if (reduced || firstRects.size === 0) return;
+
+      const moved: HTMLElement[] = [];
+      for (const [el, first] of firstRects) {
+        if (el.offsetParent === null) continue;
+        const last = el.getBoundingClientRect();
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          el.style.transition = 'none';
+          el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+          el.style.willChange = 'transform';
+          moved.push(el);
+        }
+      }
+
+      if (moved.length === 0) return;
+
+      // Single forced layout flush before starting GPU-composited glide
+      void root.offsetHeight;
+
+      for (const el of moved) {
+        el.style.transition =
+          'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = 'translate3d(0, 0, 0)';
+
+        const cleanup = () => clearFlipStyles(el);
+        el.addEventListener('transitionend', cleanup, { once: true });
+        flipTimers.set(el, window.setTimeout(cleanup, 280));
+      }
+    };
+
     const closeFolder = (folderEl: HTMLElement) => {
       if (activeTrigger && folderEl.contains(activeTrigger)) {
         closeTheater(false);
@@ -240,9 +330,11 @@ const { items } = Astro.props;
 
     const collapseAll = () => {
       closeTheater(false);
-      root
-        .querySelectorAll<HTMLElement>('.launcher-folder.is-open')
-        .forEach((folderEl) => closeFolder(folderEl));
+      animateGridChange(null, () => {
+        root
+          .querySelectorAll<HTMLElement>('.launcher-folder.is-open')
+          .forEach((folderEl) => closeFolder(folderEl));
+      });
     };
 
     window.addEventListener('vv:collapse-all', collapseAll);
@@ -266,7 +358,7 @@ const { items } = Astro.props;
       const folderEl = folderTrigger.closest<HTMLElement>('.launcher-folder');
       if (!folderEl) return;
 
-      withScrollAnchor(folderTrigger, () => {
+      animateGridChange(folderTrigger, () => {
         if (folderEl.classList.contains('is-open')) {
           closeFolder(folderEl);
         } else {
@@ -293,10 +385,10 @@ const { items } = Astro.props;
         ':scope > [data-folder-trigger]'
       );
       if (trigger) {
-        withScrollAnchor(trigger, () => closeFolder(targetFolder));
+        animateGridChange(trigger, () => closeFolder(targetFolder));
         trigger.focus();
       } else {
-        closeFolder(targetFolder);
+        animateGridChange(null, () => closeFolder(targetFolder));
       }
     });
   });
@@ -326,7 +418,8 @@ const { items } = Astro.props;
     justify-content: center;
     gap: min(4.5vw, 28px);
     padding: var(--space-3);
-    border-radius: 16px;
+    border-radius: var(--radius-xl);
+    corner-shape: squircle;
     border: 1px solid transparent;
     transition:
       background-color var(--ease-base),
@@ -344,7 +437,8 @@ const { items } = Astro.props;
 
   .launcher-grid :global(.launcher-folder--nested) {
     padding: var(--space-2);
-    border-radius: 14px;
+    border-radius: var(--radius-tray-nested);
+    corner-shape: squircle;
   }
 
   .launcher-grid :global(.launcher-folder--nested.is-open) {
@@ -378,8 +472,8 @@ const { items } = Astro.props;
   /* Minimal grayscale corner indicator */
   .launcher-grid :global(.launcher-indicator) {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    top: 8px;
+    right: 8px;
     width: 20px;
     height: 20px;
     border-radius: var(--radius-pill);
@@ -471,7 +565,7 @@ const { items } = Astro.props;
     white-space: nowrap;
   }
 
-  /* Staggered horizontal slide-in from the folder icon */
+  /* Smooth staggered glide-in from the folder icon */
   .launcher-grid
     :global(
       .launcher-folder.is-open > .launcher-folder__children > .launcher-child-item
@@ -482,8 +576,9 @@ const { items } = Astro.props;
         > .launcher-folder__children
         > .launcher-folder--nested
     ) {
-    animation: launcher-fan-out 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--stagger, 0) * 24ms);
+    animation: launcher-fan-out 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--stagger, 0) * 18ms);
+    will-change: transform, opacity;
   }
 
   /* YouTube Theater Mode full-bleed stage band */
@@ -549,6 +644,7 @@ const { items } = Astro.props;
     padding: 0;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
+    corner-shape: squircle;
     background: transparent;
     color: var(--text-secondary);
     font-size: 1.1rem;
@@ -630,7 +726,7 @@ const { items } = Astro.props;
   @keyframes launcher-fan-out {
     from {
       opacity: 0;
-      transform: translateX(-14px) scale(0.94);
+      transform: translateX(-10px) scale(0.96);
     }
     to {
       opacity: 1;

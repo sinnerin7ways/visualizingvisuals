@@ -1,35 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
-  <!-- Joystick ball top -->
-  <circle
-    cx="128"
-    cy="76"
-    r="30"
+  <!-- Stylized Xbox 360 controller silhouette -->
+  <path
+    d="M104 76C116 82 140 82 152 76C176 66 202 78 212 110C220 136 222 168 210 186C200 201 182 201 171 184L157 162C146 151 110 151 99 162L85 184C74 201 56 201 46 186C34 168 36 136 44 110C54 78 80 66 104 76Z"
     stroke="#F2F3F5"
     stroke-width="18"
-  />
-  <!-- Stem -->
-  <path
-    d="M128 106V148"
-    stroke="#F2F3F5"
-    stroke-width="18"
-    stroke-linecap="round"
-  />
-  <!-- Tactile arcade button -->
-  <path
-    d="M66 148V136C66 131.6 69.6 128 74 128H92C96.4 128 100 131.6 100 136V148"
-    stroke="#F2F3F5"
-    stroke-width="16"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <!-- Base console -->
-  <rect
-    x="38"
-    y="148"
-    width="180"
-    height="58"
-    rx="22"
+  <!-- Upper-left thumbstick -->
+  <circle
+    cx="78"
+    cy="112"
+    r="13"
     stroke="#F2F3F5"
-    stroke-width="18"
+    stroke-width="11"
   />
+  <!-- Lower-left D-pad cross -->
+  <path
+    d="M104 128V148M94 138H114"
+    stroke="#F2F3F5"
+    stroke-width="10"
+    stroke-linecap="round"
+  />
+  <!-- Center guide ring -->
+  <circle
+    cx="128"
+    cy="104"
+    r="9"
+    stroke="#F2F3F5"
+    stroke-width="9"
+  />
+  <!-- Lower-right thumbstick -->
+  <circle
+    cx="152"
+    cy="138"
+    r="12"
+    stroke="#F2F3F5"
+    stroke-width="10"
+  />
+  <!-- Upper-right ABXY diamond buttons -->
+  <circle cx="178" cy="96" r="6" fill="#F2F3F5" />
+  <circle cx="178" cy="124" r="6" fill="#F2F3F5" />
+  <circle cx="164" cy="110" r="6" fill="#F2F3F5" />
+  <circle cx="192" cy="110" r="6" fill="#F2F3F5" />
 </svg>

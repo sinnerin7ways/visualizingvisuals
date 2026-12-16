@@ -5,73 +5,98 @@ const isHome = Astro.url.pathname === "/";
 ---
 
 <header class="site-header">
-    <span class="site-header__title">Visualizing Visuals</span>
-
-    <div class="site-header__menu">
-        {
-            isHome ? (
-                <button
-                    type="button"
-                    class="menu-btn"
-                    id="menu-toggle"
-                    aria-label="Collapse all open folders and apps"
-                    title="Collapse all"
-                >
-                    <Logo size={36} class="menu-logo" />
-                </button>
-            ) : (
-                <a
-                    href="/"
-                    class="menu-btn"
-                    aria-label="Back to Home"
-                    title="Home"
-                >
-                    <Logo size={36} class="menu-logo" />
-                </a>
-            )
-        }
-    </div>
+    {
+        isHome ? (
+            <button
+                type="button"
+                class="site-header__action"
+                id="menu-toggle"
+                aria-label="Visualizing Visuals — collapse all open folders and apps"
+                title="Collapse all"
+            >
+                <span class="site-header__brand">
+                    <span class="site-header__title">Visualizing Visuals</span>
+                    <Logo size={36} class="site-header__logo" />
+                </span>
+            </button>
+        ) : (
+            <a
+                href="/"
+                class="site-header__action"
+                aria-label="Visualizing Visuals — back to home"
+                title="Back to Home"
+            >
+                <span class="site-header__brand">
+                    <span class="site-header__title">Visualizing Visuals</span>
+                    <Logo size={36} class="site-header__logo" />
+                </span>
+            </a>
+        )
+    }
 </header>
 
 <style>
-    .site-header__title {
-        user-select: none;
-        cursor: default;
-    }
-
-    .menu-btn {
-        display: inline-flex;
+    .site-header__action {
+        width: 100%;
+        min-height: var(--header-height);
+        padding: var(--space-3) var(--space-4);
+        display: flex;
         align-items: center;
         justify-content: center;
-        min-width: var(--tap-target);
-        min-height: var(--tap-target);
-        padding: 0 4px;
-        color: var(--text-secondary);
         background: transparent;
         border: none;
-        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        font: inherit;
         cursor: pointer;
         text-decoration: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
         transition:
-            transform var(--ease-fast),
-            color var(--ease-fast),
+            background-color var(--ease-fast),
             opacity var(--ease-fast);
     }
 
-    .menu-logo {
-        display: block;
-        flex-shrink: 0;
+    .site-header__brand {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(0.55rem, 2vw, 0.85rem);
+        transition: transform var(--ease-fast);
     }
 
-    .menu-btn:active {
+    .site-header__logo {
+        display: block;
+        flex-shrink: 0;
+        width: clamp(28px, 6.5vw, 36px);
+        height: clamp(28px, 6.5vw, 36px);
+        color: var(--text-secondary);
+        transition:
+            transform var(--ease-fast),
+            color var(--ease-fast);
+    }
+
+    .site-header__action:active .site-header__brand {
+        transform: scale(0.985);
+    }
+
+    .site-header__action:active .site-header__logo {
         transform: scale(0.92);
     }
 
+    .site-header__action:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: -3px;
+    }
+
     @media (hover: hover) {
-        .menu-btn:hover {
-            transform: scale(1.06);
-            color: var(--text-primary);
+        .site-header__action:hover {
+            background-color: rgba(242, 243, 245, 0.035);
             text-decoration: none;
+        }
+
+        .site-header__action:hover .site-header__logo {
+            color: var(--text-primary);
+            transform: scale(1.06);
         }
     }
 </style>

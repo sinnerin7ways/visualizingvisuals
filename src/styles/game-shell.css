@@ -112,7 +112,8 @@ html.is-embedded .game-shell #canvas-container {
   pointer-events: auto;
   min-width: 40px;
   min-height: 40px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
+  corner-shape: squircle;
   border: 1px solid rgba(207, 211, 220, 0.24);
   background: rgba(11, 12, 15, 0.68);
   color: var(--text-primary);

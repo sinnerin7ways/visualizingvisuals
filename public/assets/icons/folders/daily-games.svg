@@ -1,33 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
-  <!-- Calendar outer frame -->
-  <rect
-    x="42"
-    y="56"
-    width="172"
-    height="156"
-    rx="26"
+  <!-- Tear-off daily calendar page with peeled bottom-right corner -->
+  <path
+    d="M68 58H188C202.4 58 214 69.6 214 84V172L172 214H68C53.6 214 42 202.4 42 188V84C42 69.6 53.6 58 68 58Z"
     stroke="#F2F3F5"
     stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Curled tear-off corner flap -->
+  <path
+    d="M172 214V186C172 178.3 178.3 172 186 172H214"
+    stroke="#F2F3F5"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
   />
   <!-- Top binding rings -->
   <path
-    d="M88 38V68M168 38V68"
+    d="M88 38V72M168 38V72"
     stroke="#F2F3F5"
     stroke-width="18"
     stroke-linecap="round"
   />
   <!-- Header divider -->
   <path
-    d="M42 102H214"
+    d="M42 100H214"
     stroke="#F2F3F5"
-    stroke-width="16"
+    stroke-width="14"
   />
-  <!-- 3x2 puzzle tiles (2 solved solid, 4 outlined) -->
-  <rect x="74" y="124" width="24" height="24" rx="6" stroke="#F2F3F5" stroke-width="10"/>
-  <rect x="116" y="124" width="24" height="24" rx="6" fill="#F2F3F5"/>
-  <rect x="158" y="124" width="24" height="24" rx="6" stroke="#F2F3F5" stroke-width="10"/>
-
-  <rect x="74" y="164" width="24" height="24" rx="6" stroke="#F2F3F5" stroke-width="10"/>
-  <rect x="116" y="164" width="24" height="24" rx="6" stroke="#F2F3F5" stroke-width="10"/>
-  <rect x="158" y="164" width="24" height="24" rx="6" fill="#F2F3F5"/>
+  <!-- Vesica piscis eyeball logo centered on the page -->
+  <g stroke="#F2F3F5" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="122" cy="142" rx="36" ry="28" />
+    <ellipse cx="122" cy="162" rx="36" ry="28" />
+    <circle cx="122" cy="152" r="12" />
+  </g>
 </svg>

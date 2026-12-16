@@ -5,12 +5,13 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
 <SketchLayout
   title="Visuals: 4D Projection"
   heading="4D Projection"
-  message="4D hypercube — 8 cubic cells meeting at right angles."
+  message="Seeing 4D but its 3D but its actually 2D."
   description="Interactive 4D object projector: rotate a tesseract, 5-cell, 16-cell, 24-cell, and Clifford torus across 3D and 4D planes."
   pixelated={false}
   interactive={true}
 >
   <Fragment slot="controls">
+    <p id="shapeSubtitle" class="shape-subtitle">4D hypercube — 8 cubic cells meeting at right angles.</p>
     <div class="pi-stats">
       <div class="pi-stat">
         <span class="pi-stat__label">Vertices</span>
@@ -86,6 +87,16 @@ import SketchLayout from '../../../layouts/SketchLayout.astro';
     </div>
   </Fragment>
 </SketchLayout>
+
+<style>
+  .shape-subtitle {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: -4px;
+  }
+</style>
 
 <script>
   import { mountProjection4D } from '../../../sketches/projection4d';

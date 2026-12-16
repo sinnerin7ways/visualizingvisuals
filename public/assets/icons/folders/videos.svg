@@ -1,33 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
-  <!-- Clapperboard body -->
-  <rect
-    x="42"
-    y="72"
-    width="172"
-    height="136"
-    rx="24"
+  <!-- YouTube-inspired rounded screen outline -->
+  <path
+    d="M128 58C174 58 196 61 208 72C218 82 220 101 220 128C220 155 218 174 208 184C196 195 174 198 128 198C82 198 60 195 48 184C38 174 36 155 36 128C36 101 38 82 48 72C60 61 82 58 128 58Z"
     stroke="#F2F3F5"
     stroke-width="18"
-  />
-  <!-- Clapper top divider -->
-  <path
-    d="M42 110H214"
-    stroke="#F2F3F5"
-    stroke-width="16"
-  />
-  <!-- Diagonal clapper stripes -->
-  <path
-    d="M84 72L68 110M136 72L120 110M188 72L172 110"
-    stroke="#F2F3F5"
-    stroke-width="14"
     stroke-linecap="round"
+    stroke-linejoin="round"
   />
-  <!-- Centered play mark -->
+  <!-- Centered rounded play triangle -->
   <path
-    d="M114 136L154 159L114 182V136Z"
+    d="M110 100L160 128L110 156V100Z"
     fill="#F2F3F5"
     stroke="#F2F3F5"
-    stroke-width="8"
+    stroke-width="12"
     stroke-linejoin="round"
   />
 </svg>
